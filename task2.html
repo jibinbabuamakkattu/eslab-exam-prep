@@ -51,15 +51,15 @@
         <div class="summary-col">
           <div class="summary-badge-title">🎯 WHAT THE TASK WAS (THE GOAL)</div>
           <p class="summary-text">
-            Construct <strong>optimal real-time execution schedules</strong> for dependent task graphs (DAGs) on single-core and multi-core systems, guaranteeing that tasks finish before their hard deadlines ($t_{end} \le \text{deadline}$) without violating precedence constraints.
+            Construct <strong>optimal real-time execution schedules</strong> for dependent task graphs (DAGs) on single-core and multi-core systems, guaranteeing that tasks finish before their hard deadlines (<i>t</i><sub>end</sub> &le; deadline) without violating precedence constraints.
           </p>
         </div>
         <div class="summary-col">
           <div class="summary-badge-title" style="color:var(--t2)">🛠️ WHAT YOU WERE SUPPOSED TO IMPLEMENT</div>
           <ul class="summary-checklist">
-            <li><span class="summary-icon-check">✓</span> <div><strong>LDF / Lawler's (<code>algorithms.py</code>)</strong>: Build schedule backward from tasks with <code>out_degree==0</code> and max deadline, then <code>seq.reverse()</code>.</div></li>
-            <li><span class="summary-icon-check">✓</span> <div><strong>EDF (<code>algorithms.py</code>)</strong>: Dynamic ready queue (<code>in_degree==0</code>) sorted by earliest deadline, unlocking successors upon completion.</div></li>
-            <li><span class="summary-icon-check">✓</span> <div><strong>Least Laxity &amp; Multi-Node (<code>algorithms.py</code>)</strong>: Priority by smallest slack ($\text{deadline}-\text{WCET}$) and assign to earliest available core.</div></li>
+            <li><span class="summary-icon-check">✓</span> <div><strong>LDF / Lawler's (<code>algorithms.py</code>)</strong>: Build schedule backward from tasks with <code>out_degree == 0</code> and max deadline, then <code>seq.reverse()</code>.</div></li>
+            <li><span class="summary-icon-check">✓</span> <div><strong>EDF (<code>algorithms.py</code>)</strong>: Dynamic ready queue (<code>in_degree == 0</code>) sorted by earliest deadline, unlocking successors upon completion.</div></li>
+            <li><span class="summary-icon-check">✓</span> <div><strong>Least Laxity &amp; Multi-Node (<code>algorithms.py</code>)</strong>: Priority by smallest slack (deadline &minus; WCET) and assign to earliest available core.</div></li>
           </ul>
         </div>
       </div>
@@ -70,11 +70,11 @@
           <div class="table-responsive">
             <table class="compare-table">
               <tr><th>Algorithm</th><th>Priority Scheme</th><th>Selection Rule</th><th>Cores</th></tr>
-              <tr><td><code>ldf_single_node</code></td><td>Static (Lawler)</td><td>No successors + max deadline (reverse)</td><td>1</td></tr>
-              <tr><td><code>edf_single_node</code></td><td>Dynamic</td><td>No predecessors + min deadline</td><td>1</td></tr>
-              <tr><td><code>ll_multinode_no_delay</code></td><td>Dynamic Slack</td><td>Min laxity ($\text{deadline}-\text{WCET}$)</td><td>$N$</td></tr>
-              <tr><td><code>ldf_multinode_no_delay</code></td><td>Static Sequence</td><td>Earliest free node with longest idle tiebreak</td><td>$N$</td></tr>
-              <tr><td><code>edf_multinode_no_delay</code></td><td>Dynamic Parallel</td><td>Earliest deadline on first available node</td><td>$N$</td></tr>
+              <tr><td><code>ldf_single_node</code></td><td>Static (Lawler)</td><td>No successors + max deadline (reverse)</td><td>1 Core</td></tr>
+              <tr><td><code>edf_single_node</code></td><td>Dynamic</td><td>No predecessors + min deadline</td><td>1 Core</td></tr>
+              <tr><td><code>ll_multinode_no_delay</code></td><td>Dynamic Slack</td><td>Min laxity (deadline &minus; WCET)</td><td>Multi-Core (N)</td></tr>
+              <tr><td><code>ldf_multinode_no_delay</code></td><td>Static Sequence</td><td>Earliest free node with longest idle tiebreak</td><td>Multi-Core (N)</td></tr>
+              <tr><td><code>edf_multinode_no_delay</code></td><td>Dynamic Parallel</td><td>Earliest deadline on first available node</td><td>Multi-Core (N)</td></tr>
             </table>
           </div>
         </div>

@@ -49,15 +49,15 @@
         <div class="summary-col">
           <div class="summary-badge-title">🎯 WHAT THE TASK WAS (THE GOAL)</div>
           <p class="summary-text">
-            Keep an <strong>inverted pendulum upright on a moving cart</strong> ($\theta \to 0$) under realistic embedded non-idealities: <strong>sensor transmission latency (delay)</strong> and <strong>random timing noise (jitter)</strong>.
+            Keep an <strong>inverted pendulum upright on a moving cart</strong> (&theta; &rarr; 0) under realistic embedded non-idealities: <strong>sensor transmission latency (delay)</strong> and <strong>random timing noise (jitter)</strong>.
           </p>
         </div>
         <div class="summary-col">
           <div class="summary-badge-title" style="color:var(--t2)">🛠️ WHAT YOU WERE SUPPOSED TO IMPLEMENT</div>
           <ul class="summary-checklist">
-            <li><span class="summary-icon-check">✓</span> <div><strong>Discrete PID (<code>controller.cpp</code>)</strong>: 2nd-order difference equation in <code>output()</code> + compute <code>b0,b1,b2</code> in <code>update_params()</code> with $N=100, Ts=0.001$.</div></li>
+            <li><span class="summary-icon-check">✓</span> <div><strong>Discrete PID (<code>controller.cpp</code>)</strong>: 2nd-order difference equation in <code>output()</code> + compute <code>b0, b1, b2</code> in <code>update_params()</code> with <i>N</i> = 100, <i>T</i><sub>s</sub> = 0.001 s.</div></li>
             <li><span class="summary-icon-check">✓</span> <div><strong>Ring Buffer (<code>simulator.cpp</code>)</strong>: Look back in 1000-sample array using <code>(i - eff_delay + 1000) % 1000</code> to fetch delayed sensor angles.</div></li>
-            <li><span class="summary-icon-check">✓</span> <div><strong>Jitter &amp; Wrap (<code>simulator.cpp</code>)</strong>: Add random offset <code>rand() % (2j+1) - j</code> and keep angle normalized within $[-\pi, +\pi]$.</div></li>
+            <li><span class="summary-icon-check">✓</span> <div><strong>Jitter &amp; Wrap (<code>simulator.cpp</code>)</strong>: Add random offset <code>rand() % (2j+1) - j</code> and keep angle normalized within [&minus;&pi;, +&pi;].</div></li>
           </ul>
         </div>
       </div>

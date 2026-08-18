@@ -10,9 +10,9 @@
   --bg3: #1a2336;
   --card: #151d2f;
   --border: #26354d;
-  --border-focus: #3b82f6;
+  --border-focus: #38bdf8;
   --accent: #38bdf8;
-  --accent-glow: rgba(56, 189, 248, 0.2);
+  --accent-glow: rgba(56, 189, 248, 0.15);
   --accent2: #818cf8;
   --t1: #60a5fa;
   --t2: #34d399;
@@ -341,6 +341,81 @@ body {
   margin-bottom: 1rem;
 }
 
+/* ---- SUMMARY HERO CARDS (CONCISE OVERVIEWS) ---- */
+.summary-hero-card {
+  background: linear-gradient(135deg, rgba(21, 29, 47, 0.95) 0%, rgba(11, 15, 25, 0.98) 100%);
+  border: 1.5px solid var(--border);
+  border-left: 4px solid var(--accent);
+  border-radius: var(--radius);
+  padding: 1.5rem;
+  margin-bottom: 1.5rem;
+  display: grid;
+  grid-template-columns: 1fr 1.2fr;
+  gap: 1.5rem;
+  box-shadow: var(--shadow);
+}
+
+.summary-col {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.summary-badge-title {
+  font-size: 0.85rem;
+  font-weight: 800;
+  letter-spacing: 0.6px;
+  color: var(--accent);
+  text-transform: uppercase;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.summary-text {
+  font-size: 0.96rem;
+  line-height: 1.65;
+  color: #f1f5f9;
+}
+
+.summary-checklist {
+  list-style: none !important;
+  list-style-type: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.summary-checklist li {
+  list-style: none !important;
+  list-style-type: none !important;
+  font-size: 0.92rem;
+  color: #cbd5e1;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  line-height: 1.5;
+}
+
+.summary-checklist li::before {
+  display: none !important;
+  content: "" !important;
+}
+
+.summary-checklist li strong {
+  color: #fff;
+}
+
+.summary-icon-check {
+  color: var(--t2);
+  font-weight: bold;
+  font-size: 1rem;
+  flex-shrink: 0;
+  line-height: 1.4;
+}
+
 /* ---- PHILOSOPHY ---- */
 .philosophy-content { 
   display: grid; 
@@ -380,77 +455,6 @@ body {
 .insight-icon { 
   font-size: 1.3rem; 
   flex-shrink: 0; 
-}
-
-/* ---- SUMMARY HERO CARDS (CONCISE OVERVIEWS) ---- */
-.summary-hero-card {
-  background: linear-gradient(135deg, rgba(30, 41, 59, 0.7) 0%, rgba(15, 23, 42, 0.9) 100%);
-  border: 1.5px solid var(--border);
-  border-radius: var(--radius);
-  padding: 1.5rem;
-  margin-bottom: 1.5rem;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 1.5rem;
-  box-shadow: var(--shadow);
-}
-
-.summary-col {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-}
-
-.summary-badge-title {
-  font-size: 0.82rem;
-  font-weight: 800;
-  letter-spacing: 0.8px;
-  color: var(--accent);
-  text-transform: uppercase;
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-}
-
-.summary-text {
-  font-size: 0.98rem;
-  line-height: 1.65;
-  color: #f1f5f9;
-}
-
-.summary-checklist {
-  list-style: none;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.6rem;
-}
-
-.summary-checklist li {
-  font-size: 0.92rem;
-  color: #cbd5e1;
-  display: flex;
-  align-items: flex-start;
-  gap: 0.5rem;
-  line-height: 1.5;
-}
-
-.summary-checklist li strong {
-  color: #fff;
-}
-
-.summary-icon-check {
-  color: var(--t2);
-  font-weight: bold;
-  flex-shrink: 0;
-}
-
-@media (max-width: 768px) {
-  .summary-hero-card {
-    grid-template-columns: 1fr;
-    padding: 1.25rem;
-    gap: 1.25rem;
-  }
 }
 
 /* ---- PROGRESS ---- */
@@ -905,7 +909,7 @@ code {
   background: var(--bg2);
   color: var(--text); 
   font-family: 'Consolas', 'JetBrains Mono', monospace; 
-  font-size: 16px; /* Prevents auto-zoom on mobile browsers */
+  font-size: 16px; 
   resize: vertical; 
   min-height: 90px; 
   margin-bottom: 1rem;
@@ -953,98 +957,6 @@ code {
   margin-top: 0.85rem; 
   border-top: 1px solid var(--border);
   padding-top: 0.5rem;
-}
-
-/* ---- FLASHCARDS ---- */
-.flashcard-container { 
-  max-width: 680px; 
-  margin: 0 auto; 
-  width: 100%;
-}
-
-.flashcard {
-  background: var(--card); 
-  border: 1.5px solid var(--border);
-  border-radius: 16px; 
-  padding: clamp(1.8rem, 5vw, 3rem); 
-  text-align: center;
-  min-height: 300px; 
-  display: flex; 
-  flex-direction: column;
-  justify-content: center; 
-  align-items: center;
-  cursor: pointer;
-  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease; 
-  position: relative;
-  box-shadow: var(--shadow);
-  user-select: none;
-}
-
-.flashcard:hover { 
-  transform: translateY(-2px); 
-  border-color: var(--accent);
-}
-
-.flashcard:active {
-  transform: scale(0.99);
-}
-
-.flashcard .front { 
-  font-size: clamp(1.1rem, 3.5vw, 1.35rem); 
-  font-weight: 700; 
-  line-height: 1.5;
-}
-
-.flashcard .back {
-  display: none;
-  font-size: clamp(0.92rem, 2.5vw, 1.05rem); 
-  color: #f1f5f9; 
-  line-height: 1.7;
-  text-align: left;
-  width: 100%;
-  font-family: 'Consolas', 'Segoe UI', monospace;
-  background: var(--bg2);
-  padding: 1rem 1.25rem;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--border);
-}
-
-.flashcard.flipped {
-  border-color: var(--success);
-}
-
-.flashcard.flipped .front { 
-  display: none; 
-}
-
-.flashcard.flipped .back { 
-  display: block; 
-}
-
-.flashcard-controls { 
-  display: flex; 
-  justify-content: space-between; 
-  align-items: center; 
-  margin-top: 1.5rem; 
-}
-
-.fc-progress { 
-  color: var(--text-muted); 
-  font-size: 0.92rem; 
-  font-weight: 600;
-}
-
-.fc-tag { 
-  position: absolute; 
-  top: 1rem; 
-  right: 1.2rem; 
-  font-size: 0.75rem; 
-  padding: 0.25rem 0.7rem; 
-  border-radius: 12px; 
-  background: var(--bg3);
-  color: var(--accent);
-  border: 1px solid var(--border);
-  font-weight: 600;
 }
 
 /* ---- DATA FLOW ---- */
@@ -1180,7 +1092,7 @@ footer {
 .hidden { display: none !important; }
 
 /* ---- MOBILE RESPONSIVENESS (PHONES & TABLETS) ---- */
-@media (max-width: 820px) {
+@media (max-width: 768px) {
   .navbar {
     padding: 0.65rem 1rem;
   }
@@ -1212,6 +1124,12 @@ footer {
     width: 100%;
     padding: 0.75rem 1rem;
     font-size: 1rem;
+  }
+
+  .summary-hero-card {
+    grid-template-columns: 1fr;
+    padding: 1.25rem;
+    gap: 1.25rem;
   }
 
   .philosophy-content { 

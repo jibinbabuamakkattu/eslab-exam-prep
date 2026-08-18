@@ -56,8 +56,8 @@
         <div class="summary-col">
           <div class="summary-badge-title" style="color:var(--t2)">🛠️ WHAT YOU WERE SUPPOSED TO IMPLEMENT</div>
           <ul class="summary-checklist">
-            <li><span class="summary-icon-check">✓</span> <div><strong>FanService (<code>rpi3/fan_service.cpp</code>)</strong>: Query flap angle via serial USB, compute $e = \text{target} - \text{actual}$, send over ZMQ <code>angle_sample</code>, receive PWM, and drive fan motor ($0-1000$).</div></li>
-            <li><span class="summary-icon-check">✓</span> <div><strong>ControlService (<code>rpi2/control_service.cpp</code>)</strong>: Receive error from ZMQ queue, run discrete PID formula clamped to $[0, 1000]$, and send computed PWM back via ZMQ <code>pwm_cmd</code>.</div></li>
+            <li><span class="summary-icon-check">✓</span> <div><strong>FanService (<code>rpi3/fan_service.cpp</code>)</strong>: Query flap angle via serial USB, compute error (<i>e</i> = target &minus; actual), send over ZMQ <code>angle_sample</code>, receive PWM, and drive fan motor (0 &ndash; 1000 PWM).</div></li>
+            <li><span class="summary-icon-check">✓</span> <div><strong>ControlService (<code>rpi2/control_service.cpp</code>)</strong>: Receive error from ZMQ queue, run discrete PID formula clamped to [0, 1000], and send computed PWM back via ZMQ <code>pwm_cmd</code>.</div></li>
           </ul>
         </div>
       </div>
