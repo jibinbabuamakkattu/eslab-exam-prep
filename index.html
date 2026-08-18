@@ -63,60 +63,54 @@
         <div class="lab-badge t1">Task 1</div>
         <h3>Inverted Pendulum — PID Simulator</h3>
         <p class="lang-badge">C++</p>
-        <p>Implement a discrete-time PID controller and a physics-based pendulum simulator with a ring buffer for delay and jitter.</p>
+        <p><strong>Goal:</strong> Stabilize a cart pendulum upright under simulated sensor latency (delay) and timing noise (jitter).</p>
         <ul class="lab-highlights">
-          <li>Discrete PID: b0/a0 difference equation</li>
-          <li>Ring buffer circular indexing</li>
-          <li>Delay + jitter in time steps</li>
-          <li>Angle wrap-around handling</li>
-          <li>Pendulum equations of motion</li>
+          <li><strong>What you implement:</strong> 2nd-order discrete PID difference equation (<code>b0/a0</code> recurrence).</li>
+          <li><strong>Ring buffer:</strong> 1000-sample array lookup <code>(i - eff_delay + 1000) % 1000</code>.</li>
+          <li><strong>Jitter &amp; Wrap:</strong> Random uniform noise <code>rand() % (2j+1) - j</code> and $[-\pi, +\pi]$ clamp.</li>
         </ul>
         <div class="lab-stats">
           <span>5 files</span>
-          <span>30+ questions</span>
+          <span>32 questions</span>
           <span>⭐⭐⭐ Hard</span>
         </div>
-        <a href="task1.html" class="btn btn-primary" style="margin-top:1rem">Study Task 1 →</a>
+        <a href="task1.html" class="btn btn-primary" style="margin-top:auto">Study Task 1 →</a>
       </div>
 
       <div class="lab-card" onclick="location.href='task2.html'">
         <div class="lab-badge t2">Task 2</div>
         <h3>Real-Time Scheduling Algorithms</h3>
         <p class="lang-badge">Python</p>
-        <p>Implement LDF, EDF, and LL scheduling for single-node and multi-node distributed systems using directed task graphs.</p>
+        <p><strong>Goal:</strong> Construct optimal schedules for dependent task DAGs on single and multi-core systems to meet hard deadlines.</p>
         <ul class="lab-highlights">
-          <li>LDF: Lawler's backward algorithm</li>
-          <li>EDF: Dynamic deadline-sorted queue</li>
-          <li>LL: Laxity = deadline − WCET</li>
-          <li>Dependency propagation on missed deadlines</li>
-          <li>Multi-core node assignment</li>
+          <li><strong>LDF (Lawler):</strong> Build backward from tasks with <code>out_degree==0</code> and max deadline.</li>
+          <li><strong>EDF:</strong> Dynamic ready queue (<code>in_degree==0</code>) sorted by earliest deadline.</li>
+          <li><strong>Least Laxity &amp; Multi-Node:</strong> Prioritize by slack ($\text{deadline}-\text{WCET}$) and assign free cores.</li>
         </ul>
         <div class="lab-stats">
           <span>2 files</span>
-          <span>30+ questions</span>
+          <span>32 questions</span>
           <span>⭐⭐⭐ Hard</span>
         </div>
-        <a href="task2.html" class="btn btn-primary" style="margin-top:1rem">Study Task 2 →</a>
+        <a href="task2.html" class="btn btn-primary" style="margin-top:auto">Study Task 2 →</a>
       </div>
 
       <div class="lab-card" onclick="location.href='task3.html'">
         <div class="lab-badge t3">Task 3</div>
         <h3>Distributed Fan Control System</h3>
         <p class="lang-badge">C++</p>
-        <p>Implement distributed services (FanService + ControlService) communicating via ZMQ message queues on separate Raspberry Pis.</p>
+        <p><strong>Goal:</strong> Physical closed-loop control across multiple Raspberry Pis communicating over ZeroMQ message queues.</p>
         <ul class="lab-highlights">
-          <li>Discrete PID (same formula as Task 1)</li>
-          <li>ZMQ message queue send/receive</li>
-          <li>Fan angle error computation</li>
-          <li>Two independent control loops (rpi2/3 and rpi4/5)</li>
-          <li>JSON message format</li>
+          <li><strong>FanService (RPi3):</strong> Query USB serial angle, compute error ($e = \text{target}-\text{actual}$), command fan motor ($0-1000$).</li>
+          <li><strong>ControlService (RPi2):</strong> Receive error from ZMQ queue, run discrete PID, and return PWM.</li>
+          <li><strong>ZeroMQ Middleware:</strong> Port-matched routing (<code>angle_sample</code>, <code>pwm_cmd</code>) and safe timeout fallback.</li>
         </ul>
         <div class="lab-stats">
           <span>8 files</span>
-          <span>30+ questions</span>
+          <span>32 questions</span>
           <span>⭐⭐⭐ Hard</span>
         </div>
-        <a href="task3.html" class="btn btn-primary" style="margin-top:1rem">Study Task 3 →</a>
+        <a href="task3.html" class="btn btn-primary" style="margin-top:auto">Study Task 3 →</a>
       </div>
 
     </div>

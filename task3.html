@@ -45,11 +45,20 @@
 
     <!-- OVERVIEW -->
     <div class="tab-pane active" id="t3-overview">
-      <div class="card">
-        <h3>🎯 What Was the Task?</h3>
-        <p class="text-muted">Implement a distributed fan angle control system across 4 Raspberry Pis. A FanService reads the fan's flap angle, computes an error, and sends it via ZMQ message queue to a ControlService running the PID controller. The PID output (PWM) is sent back to the FanService, which drives the fan motor.</p>
-        <div class="info-box theory mt1">
-          <strong>Key Insight:</strong> This is the same PID control loop as Task 1, but split across two networked computers communicating via message queues instead of function calls within one thread.
+      <!-- Minimal & Ultra-Understandable Overview -->
+      <div class="summary-hero-card">
+        <div class="summary-col">
+          <div class="summary-badge-title">🎯 WHAT THE TASK WAS (THE GOAL)</div>
+          <p class="summary-text">
+            Build a <strong>distributed real-time physical feedback control loop</strong> split across Raspberry Pis: one RPi interfaces with physical fan hardware over USB serial, and another RPi computes PID control over <strong>ZeroMQ network message queues</strong>.
+          </p>
+        </div>
+        <div class="summary-col">
+          <div class="summary-badge-title" style="color:var(--t2)">🛠️ WHAT YOU WERE SUPPOSED TO IMPLEMENT</div>
+          <ul class="summary-checklist">
+            <li><span class="summary-icon-check">✓</span> <div><strong>FanService (<code>rpi3/fan_service.cpp</code>)</strong>: Query flap angle via serial USB, compute $e = \text{target} - \text{actual}$, send over ZMQ <code>angle_sample</code>, receive PWM, and drive fan motor ($0-1000$).</div></li>
+            <li><span class="summary-icon-check">✓</span> <div><strong>ControlService (<code>rpi2/control_service.cpp</code>)</strong>: Receive error from ZMQ queue, run discrete PID formula clamped to $[0, 1000]$, and send computed PWM back via ZMQ <code>pwm_cmd</code>.</div></li>
+          </ul>
         </div>
       </div>
 

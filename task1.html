@@ -44,24 +44,51 @@
 
     <!-- OVERVIEW TAB -->
     <div class="tab-pane active" id="t1-overview">
+      <!-- Minimal & Ultra-Understandable Overview -->
+      <div class="summary-hero-card">
+        <div class="summary-col">
+          <div class="summary-badge-title">🎯 WHAT THE TASK WAS (THE GOAL)</div>
+          <p class="summary-text">
+            Keep an <strong>inverted pendulum upright on a moving cart</strong> ($\theta \to 0$) under realistic embedded non-idealities: <strong>sensor transmission latency (delay)</strong> and <strong>random timing noise (jitter)</strong>.
+          </p>
+        </div>
+        <div class="summary-col">
+          <div class="summary-badge-title" style="color:var(--t2)">🛠️ WHAT YOU WERE SUPPOSED TO IMPLEMENT</div>
+          <ul class="summary-checklist">
+            <li><span class="summary-icon-check">✓</span> <div><strong>Discrete PID (<code>controller.cpp</code>)</strong>: 2nd-order difference equation in <code>output()</code> + compute <code>b0,b1,b2</code> in <code>update_params()</code> with $N=100, Ts=0.001$.</div></li>
+            <li><span class="summary-icon-check">✓</span> <div><strong>Ring Buffer (<code>simulator.cpp</code>)</strong>: Look back in 1000-sample array using <code>(i - eff_delay + 1000) % 1000</code> to fetch delayed sensor angles.</div></li>
+            <li><span class="summary-icon-check">✓</span> <div><strong>Jitter &amp; Wrap (<code>simulator.cpp</code>)</strong>: Add random offset <code>rand() % (2j+1) - j</code> and keep angle normalized within $[-\pi, +\pi]$.</div></li>
+          </ul>
+        </div>
+      </div>
+
       <div class="card-grid">
         <div class="card">
-          <h3>🎯 What Was the Task?</h3>
-          <p style="color:var(--text-muted)">Implement a working inverted pendulum simulation. The pendulum must be kept upright by a PID controller that receives delayed and jitter-affected sensor readings through a circular ring buffer.</p>
-          <div class="info-box theory mt1">
-            <strong>The Core Problem:</strong> Real sensor readings come with delay (network/processing latency) and jitter (random timing variation). You must simulate this using a circular buffer of historical angle measurements, not by simply using the current angle.
+          <h3>📂 Source Code Breakdown</h3>
+          <div class="table-responsive">
+            <table class="compare-table">
+              <tr><th>File</th><th>Author</th><th>Implementation Role</th></tr>
+              <tr><td><code>simulator.cpp</code></td><td>🟡 Student</td><td>Ring buffer indexing, delay/jitter math, angle wrap</td></tr>
+              <tr><td><code>controller.cpp</code></td><td>🟡 Student</td><td>PID output recurrence, update_params, reset, clamp</td></tr>
+              <tr><td><code>simulator.h</code></td><td>Framework</td><td>Simulator, SimParams, Cart struct definitions</td></tr>
+              <tr><td><code>controller.h</code></td><td>Framework</td><td>Pure virtual Controller interface</td></tr>
+            </table>
           </div>
         </div>
         <div class="card">
-          <h3>📂 File Structure</h3>
-          <table class="compare-table">
-            <tr><th>File</th><th>Who Wrote It</th><th>What It Does</th></tr>
-            <tr><td><code>simulator.h</code></td><td>Framework + Student</td><td>Declares Simulator, SimParams, Cart structs</td></tr>
-            <tr><td><code>simulator.cpp</code></td><td>🟡 Student</td><td>run_simulator, delay/jitter logic</td></tr>
-            <tr><td><code>controller.h</code></td><td>Framework + Student</td><td>Controller interface, PIDController class</td></tr>
-            <tr><td><code>controller.cpp</code></td><td>🟡 Student</td><td>PID output, update_params, reset</td></tr>
-          </table>
-          <p class="small text-muted mt1">🟡 = Primary student implementation</p>
+          <h3>⚡ The 3 Core Equations to Memorize</h3>
+          <div class="info-box theory">
+            <strong>1. Discrete PID Formula:</strong>
+            <code>u[k] = (b0/a0)e[k] + (b1/a0)e[k-1] + (b2/a0)e[k-2] - (a1/a0)u[k-1] - (a2/a0)u[k-2]</code>
+          </div>
+          <div class="info-box exam">
+            <strong>2. Ring Buffer Indexing (+buffer_size prevents negative modulo):</strong>
+            <code>delay_index = (i - effective_delay + 1000) % 1000</code>
+          </div>
+          <div class="info-box success">
+            <strong>3. Unit Conversion:</strong>
+            <code>samples = delay_µs / (1e6 * delta_t_s)</code>
+          </div>
         </div>
       </div>
 
