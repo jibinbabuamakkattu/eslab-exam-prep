@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Task 3 — Distributed Fan Control | ES Lab Exam Prep</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<nav class="navbar">
+  <div class="nav-brand">⚙️ ES Lab Exam Prep</div>
+  <ul class="nav-links">
+    <li><a href="index.html">Home</a></li>
+    <li><a href="task1.html">Task 1 — PID</a></li>
+    <li><a href="task2.html">Task 2 — Scheduling</a></li>
+    <li><a href="task3.html" class="active">Task 3 — Distributed</a></li>
+    <li><a href="flashcards.html">Flashcards</a></li>
+    <li><a href="exam.html">Exam Mode</a></li>
+    <li><a href="revision.html">Master Revision</a></li>
+  </ul>
+  <button class="hamburger" onclick="toggleNav()">☰</button>
+</nav>
+
+<div class="task-page">
+  <div class="task-header">
+    <div class="lab-badge t3">Task 3</div>
+    <h1>Distributed Fan Control System</h1>
+    <div class="task-meta">
+      <span>📁 C++ · 8 source files + configs</span>
+      <span>🎯 Distributed PID · ZMQ Queues · Fan Hardware · 4 RPi nodes</span>
+      <span>⭐ Difficulty: Hard</span>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <div class="tab-bar">
+      <button class="tab-btn active" data-tab="t3-overview">Overview</button>
+      <button class="tab-btn" data-tab="t3-control">ControlService</button>
+      <button class="tab-btn" data-tab="t3-fan">FanService</button>
+      <button class="tab-btn" data-tab="t3-comm">Communication</button>
+      <button class="tab-btn" data-tab="t3-theory">Theory</button>
+      <button class="tab-btn" data-tab="t3-quiz">Quiz (32 Q)</button>
+      <button class="tab-btn" data-tab="t3-selfcheck">Self-Check</button>
+    </div>
+
+    <!-- OVERVIEW -->
+    <div class="tab-pane active" id="t3-overview">
+      <div class="card">
+        <h3>🎯 What Was the Task?</h3>
+        <p class="text-muted">Implement a distributed fan angle control system across 4 Raspberry Pis. A FanService reads the fan's flap angle, computes an error, and sends it via ZMQ message queue to a ControlService running the PID controller. The PID output (PWM) is sent back to the FanService, which drives the fan motor.</p>
+        <div class="info-box theory mt1">
+          <strong>Key Insight:</strong> This is the same PID control loop as Task 1, but split across two networked computers communicating via message queues instead of function calls within one thread.
+        </div>
+      </div>
+
+      <div class="card mt2">
+        <h3>🗺️ System Architecture</h3>
+        <div class="dataflow">
+<span class="df-label">SERVER (rpi1)</span>
+    sends params (kp, ki, kd) to control_service
+    sends target_angle to fan_service
+    receives heartbeats, input, output telemetry
+
+<span class="df-label">RPi2 — ControlService</span>
+    receives angle_error from fan_service via queue
+    computes: output = PID(error)
+    sends pwm_value to fan_service via queue
+
+           ↕ ZMQ Message Queue (angle_sample / pwm_cmd)
+
+<span class="df-label">RPi3 — FanService</span>
+    reads angle from Fan hardware (serial /dev/ttyACM0)
+    computes: error = target_angle - current_angle
+    sends error to control_service
+    receives PWM from control_service
+    writes PWM to fan hardware
+
+           ↕ Serial (USB/UART, PicoSerial)
+
+<span class="df-label">Fan Hardware (Pico microcontroller)</span>
+    measures RPM, angle, vTime
+    responds to PWM commands (0-1000)
+        </div>
+      </div>
+
+      <div class="card mt2">
+        <h3>📂 File Structure</h3>
+        <table class="compare-table">
+          <tr><th>RPi</th><th>File</th><th>Role</th></tr>
+          <tr><td>rpi2</td><td><code>control_service.cpp/.h</code></td><td>🟡 PID controller (receives error, sends PWM)</td></tr>
+          <tr><td>rpi3</td><td><code>fan_service.cpp/.h</code></td><td>🟡 Fan interface (reads angle, sends error, applies PWM)</td></tr>
+          <tr><td>rpi4</td><td><code>control_service_1.cpp/.h</code></td><td>🟡 Second control loop (identical logic)</td></tr>
+          <tr><td>rpi5</td><td><code>fan_service_1.cpp/.h</code></td><td>🟡 Second fan service (identical logic)</td></tr>
+          <tr><td>shared</td><td><code>fan.h</code></td><td>Framework: Fan hardware interface class</td></tr>
+          <tr><td>shared</td><td><code>communication.h</code></td><td>Framework: ZMQ socket wrappers</td></tr>
+          <tr><td>configs</td><td><code>messages.json</code></td><td>Config: Message routing table</td></tr>
+        </table>
+        <p class="small text-muted mt1">🟡 = Student implementation. rpi4/5 are identical to rpi2/3 with class name suffix "1".</p>
+      </div>
+
+      <div class="card mt2">
+        <h3>🔄 Complete Control Loop — One Iteration</h3>
+        <div class="dataflow">
+<span class="df-step">--- RPi3 (FanService::run()) ---</span>
+<span class="df-var">current_angle</span> = fan.get_fan_raw_angle().second
+<span class="df-var">error</span> = target_angle − current_angle
+sendAngle(<span class="df-var">error</span>)      → ZMQ queue "angle_sample"
+
+<span class="df-step">--- RPi2 (ControlService::run()) ---</span>
+<span class="df-var">error</span> = receiveError()    ← ZMQ queue "angle_sample"
+<span class="df-var">output</span> = PID.output(<span class="df-var">error</span>)
+sendPWM(<span class="df-var">output</span>)       → ZMQ queue "pwm_cmd"
+
+<span class="df-step">--- RPi3 (FanService::run()) continues ---</span>
+<span class="df-var">pwm</span> = receivePWM()        ← ZMQ queue "pwm_cmd"
+fan.set_fan_PWM((int)<span class="df-var">pwm</span>)
+        </div>
+      </div>
+    </div>
+
+    <!-- CONTROL SERVICE TAB -->
+    <div class="tab-pane" id="t3-control">
+      <div class="card">
+        <h3>🎛️ ControlService — The PID Node (rpi2)</h3>
+        <div class="accordion">
+          <div class="acc-header"><span class="acc-title">output(error) — Same discrete PID as Task 1</span><span class="acc-arrow">▶</span></div>
+          <div class="acc-body">
+            <pre class="code-block"><code>double ControlService::output(double error) {
+    <span class="cmt">// Shift history (same pattern as Task 1)</span>
+    e2 = e1; e1 = e0; e0 = error;
+    u2 = u1; u1 = u0;
+    
+    <span class="cmt">// Discrete PID difference equation (using pre-divided ke/ku)</span>
+    u0 = e0 * ke0 + e1 * ke1 + e2 * ke2 - u1 * ku1 - u2 * ku2;
+    
+    <span class="cmt">// Clamping (fan: UMAX=1000, UMIN=0)</span>
+    if (u0 > this->UMAX) { u0 = UMAX; }
+    else if (u0 < UMIN) { u0 = UMIN; }
+    return u0;
+}</code></pre>
+            <div class="info-box exam" style="margin-top:0.5rem">
+              <strong>Task 3 vs Task 1 PID:</strong> Same formula, different notation. Task 1 uses arrays (previous_errors[0,1], previous_outputs[0,1]) and divides by a0 inline. Task 3 pre-computes ke0 = b0/a0 etc. in update_params() for efficiency.
+            </div>
+          </div>
+        </div>
+
+        <div class="accordion mt1">
+          <div class="acc-header"><span class="acc-title">update_params() — Compute ke/ku coefficients</span><span class="acc-arrow">▶</span></div>
+          <div class="acc-body">
+            <pre class="code-block"><code>void ControlService::update_params(double kp_, double ki_, double kd_) {
+    this->kp = kp_; this->ki = ki_; this->kd = kd_;
+    
+    <span class="cmt">// Same b0,b1,b2 as Task 1</span>
+    b0 = kp * a0 + ki * Ts * a0 + kd * N;
+    b1 = (kp * a1) - ki * Ts - 2 * kd * N;
+    b2 = kp + kd * N;
+    
+    <span class="cmt">// Pre-divide → store as ke/ku (avoids division in output())</span>
+    ke0 = (b0 / a0);  ke1 = (b1 / a0);  ke2 = (b2 / a0);
+    ku1 = (a1 / a0);  ku2 = (a2 / a0);
+}</code></pre>
+          </div>
+        </div>
+
+        <div class="accordion mt1">
+          <div class="acc-header"><span class="acc-title">receiveError() — Get angle from FanService via queue</span><span class="acc-arrow">▶</span></div>
+          <div class="acc-body">
+            <pre class="code-block"><code>double ControlService::receiveError() {
+    SocketQueueReceiveContext ctx;
+    ctx.task_id = "fan_service";   <span class="cmt">// sender identity</span>
+    ctx.port = "angle_sample";     <span class="cmt">// message channel/type</span>
+    ctx.queue = "receiver_sample"; <span class="cmt">// which queue to read from</span>
+    ctx.timeout_s = 0.5;           <span class="cmt">// don't block forever</span>
+    
+    nlohmann::json msg = socket_queue.receive(ctx);
+    
+    <span class="cmt">// Defensive checks (prevent crash on timeout/malformed message)</span>
+    if (msg.is_null()) return 0.0;
+    if (msg["type"] == "Empty" || msg["type"] == "Ack") return 0.0;
+    if (!msg.contains("data")) return 0.0;
+    
+    return msg["data"]["angle"];  <span class="cmt">// extract the angle value</span>
+}</code></pre>
+          </div>
+        </div>
+
+        <div class="accordion mt1">
+          <div class="acc-header"><span class="acc-title">sendPWM() — Send control output to FanService</span><span class="acc-arrow">▶</span></div>
+          <div class="acc-body">
+            <pre class="code-block"><code>void ControlService::sendPWM(double pwm_value) {
+    SocketQueueSendContext ctx;
+    ctx.queue = "sender_sample";
+    ctx.sender_port = "pwm_cmd";  <span class="cmt">// message channel identifier</span>
+    
+    nlohmann::json msg;
+    msg["type"] = "Request";       <span class="cmt">// must match expected type</span>
+    msg["pwm_value"] = pwm_value;  <span class="cmt">// payload key</span>
+    
+    socket_queue.send(msg, ctx);
+}</code></pre>
+          </div>
+        </div>
+
+        <div class="accordion mt1">
+          <div class="acc-header"><span class="acc-title">PID parameters: N, Ts, a0, a1, a2 in Task 3</span><span class="acc-arrow">▶</span></div>
+          <div class="acc-body">
+            <table class="compare-table">
+              <tr><th>Param</th><th>Task 1 Value</th><th>Task 3 Value</th><th>Same?</th></tr>
+              <tr><td>N</td><td>100</td><td>100</td><td>✅</td></tr>
+              <tr><td>Ts</td><td>0.001</td><td>0.001</td><td>✅</td></tr>
+              <tr><td>a0</td><td>1.1</td><td>1.1</td><td>✅</td></tr>
+              <tr><td>a1</td><td>-(1+a0) = -2.1</td><td>-2+N*Ts = -1.9</td><td>⚠️ Different!</td></tr>
+              <tr><td>a2</td><td>1</td><td>1</td><td>✅</td></tr>
+              <tr><td>UMAX</td><td>400</td><td>1000</td><td>❌</td></tr>
+              <tr><td>UMIN</td><td>-400</td><td>0</td><td>❌</td></tr>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- FAN SERVICE TAB -->
+    <div class="tab-pane" id="t3-fan">
+      <div class="card">
+        <h3>🌀 FanService — The Plant Interface Node (rpi3)</h3>
+        <div class="accordion">
+          <div class="acc-header"><span class="acc-title">run() — Complete control loop on fan side</span><span class="acc-arrow">▶</span></div>
+          <div class="acc-body">
+            <pre class="code-block"><code>void FanService::run() {
+    <span class="cmt">// 1. Read physical angle</span>
+    double current_angle = readFlapAngle();  <span class="cmt">// = fan.get_fan_raw_angle().second</span>
+    
+    <span class="cmt">// 2. Compute error (classical: target - actual)</span>
+    double error = target_angle - current_angle;
+    report_output_to_server(error);
+    
+    <span class="cmt">// 3. Send to control service for PID computation</span>
+    sendAngle(error);
+    
+    <span class="cmt">// 4. Receive PID result (PWM command)</span>
+    double pwm_value = receivePWM();
+    
+    <span class="cmt">// 5. Apply to hardware</span>
+    writeFanPWM(pwm_value);  <span class="cmt">// = fan.set_fan_PWM((int)pwm_value)</span>
+    report_input_to_server(pwm_value);
+}</code></pre>
+          </div>
+        </div>
+
+        <div class="accordion mt1">
+          <div class="acc-header"><span class="acc-title">receivePWM() — Get PWM from ControlService</span><span class="acc-arrow">▶</span></div>
+          <div class="acc-body">
+            <pre class="code-block"><code>double FanService::receivePWM() {
+    SocketQueueReceiveContext ctx;
+    ctx.task_id = "control_service"; <span class="cmt">// sender identity</span>
+    ctx.port = "pwm_cmd";            <span class="cmt">// must match sendPWM sender_port</span>
+    ctx.queue = "receiver_sample";
+    ctx.timeout_s = 0.5;
+    
+    nlohmann::json msg = socket_queue.receive(ctx);
+    if (msg.is_null()) return 0.0;
+    if (msg["type"] == "Empty" || msg["type"] == "Ack") return 0.0;
+    if (!msg.contains("data")) return 0.0;
+    
+    return msg["data"]["pwm_value"]; <span class="cmt">// must match the key in sendPWM</span>
+}</code></pre>
+          </div>
+        </div>
+
+        <div class="accordion mt1">
+          <div class="acc-header"><span class="acc-title">sendAngle() — Send error to ControlService</span><span class="acc-arrow">▶</span></div>
+          <div class="acc-body">
+            <pre class="code-block"><code>void FanService::sendAngle(double angle) {
+    SocketQueueSendContext ctx;
+    ctx.queue = "sender_sample";
+    ctx.sender_port = "angle_sample"; <span class="cmt">// must match receiveError port</span>
+    
+    nlohmann::json msg;
+    msg["type"] = "Request";
+    msg["angle"] = angle;  <span class="cmt">// key used by receiveError: msg["data"]["angle"]</span>
+    
+    socket_queue.send(msg, ctx);
+}</code></pre>
+          </div>
+        </div>
+
+        <div class="info-box exam mt2">
+          <strong>⚠️ Critical: Port Matching</strong><br>
+          FanService::sendAngle → sender_port = "angle_sample"<br>
+          ControlService::receiveError → port = "angle_sample" ✅<br><br>
+          ControlService::sendPWM → sender_port = "pwm_cmd"<br>
+          FanService::receivePWM → port = "pwm_cmd" ✅<br><br>
+          These MUST match or messages won't route correctly.
+        </div>
+      </div>
+    </div>
+
+    <!-- COMMUNICATION TAB -->
+    <div class="tab-pane" id="t3-comm">
+      <div class="card">
+        <h3>📡 Communication Architecture</h3>
+        <div class="card-grid">
+          <div class="card">
+            <h3>com_socket_queue</h3>
+            <p class="text-muted">Used by control_service and fan_service for inter-RPi communication via message queue middleware.</p>
+            <pre class="code-block"><code><span class="cmt">// Send</span>
+SocketQueueSendContext ctx;
+ctx.queue = "sender_sample";
+ctx.sender_port = "pwm_cmd";
+socket_queue.send(json_msg, ctx);
+
+<span class="cmt">// Receive</span>
+SocketQueueReceiveContext ctx;
+ctx.task_id = "control_service";
+ctx.port = "pwm_cmd";
+ctx.timeout_s = 0.5;
+json msg = socket_queue.receive(ctx);</code></pre>
+          </div>
+          <div class="card">
+            <h3>com_socket_zmq</h3>
+            <p class="text-muted">Raw ZMQ socket wrapper. Used internally by the middleware. Has direct send/receive.</p>
+            <pre class="code-block"><code>com_socket_zmq sock(context, addr, "push");
+sock.send("hello");
+std::string reply = sock.receive(1000); // 1s timeout</code></pre>
+            <p class="small text-muted mt1">Copy not allowed (deleted). Move assignment allowed.</p>
+          </div>
+        </div>
+
+        <h3 class="mt2">messages.json — Message Routing Table</h3>
+        <p class="text-muted mb1">All message routes are defined in configs/messages.json. This is the central "wiring diagram" of the distributed system.</p>
+        <table class="compare-table">
+          <tr><th>msg_id</th><th>Sender</th><th>Receiver</th><th>Purpose</th></tr>
+          <tr><td>PARAMS_CONTROL_0</td><td>server</td><td>control_service</td><td>Update kp,ki,kd</td></tr>
+          <tr><td>FAN_0_ANGLE_SAMPLE</td><td>fan_service</td><td>control_service</td><td>Angle error</td></tr>
+          <tr><td>CONTROL_0_PWM_CMD</td><td>control_service</td><td>fan_service</td><td>PWM command</td></tr>
+          <tr><td>HEARTBEAT_2</td><td>control_service</td><td>server</td><td>Alive signal</td></tr>
+          <tr><td>SERVER_CONTROL_0_OUTPUT</td><td>control_service</td><td>server</td><td>Telemetry</td></tr>
+          <tr><td>SERVER_FAN_0_OUTPUT</td><td>fan_service</td><td>server</td><td>Telemetry</td></tr>
+          <tr><td>PARAMS_FAN_0</td><td>server</td><td>fan_service</td><td>Update target angle</td></tr>
+          <tr><td>FAN_0_RUN</td><td>server</td><td>fan_service</td><td>Trigger run iteration</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <!-- THEORY TAB -->
+    <div class="tab-pane" id="t3-theory">
+      <div class="card">
+        <h3>📚 Theory for Task 3</h3>
+        <div class="accordion">
+          <div class="acc-header"><span class="acc-title">Distributed Embedded Systems — Core Concepts</span><span class="acc-arrow">▶</span></div>
+          <div class="acc-body">
+            <table class="compare-table">
+              <tr><th>Concept</th><th>Explanation</th></tr>
+              <tr><td>ZMQ</td><td>ZeroMQ: message passing library for distributed systems. No broker needed. Supports push/pull, pub/sub, req/rep patterns.</td></tr>
+              <tr><td>Message Queue</td><td>Middleware that decouples sender and receiver. Messages are buffered. Receiver can be offline temporarily.</td></tr>
+              <tr><td>Sensor</td><td>Fan's angle sensor read via serial. Raw value → float angle (radians or degrees).</td></tr>
+              <tr><td>Actuator</td><td>Fan motor driven by PWM (0-1000). Higher PWM → faster fan → more airflow → flap moves.</td></tr>
+              <tr><td>Closed loop</td><td>Angle measured → compared to target → error → PID → PWM → fan → new angle → repeat.</td></tr>
+            </table>
+          </div>
+        </div>
+        <div class="accordion mt1">
+          <div class="acc-header"><span class="acc-title">Comparison: Task 1 vs Task 3 Control Architecture</span><span class="acc-arrow">▶</span></div>
+          <div class="acc-body">
+            <table class="compare-table">
+              <tr><th>Aspect</th><th>Task 1 (Pendulum)</th><th>Task 3 (Fan)</th></tr>
+              <tr><td>System</td><td>Single-process, multithreaded</td><td>Distributed, multi-RPi</td></tr>
+              <tr><td>Communication</td><td>Function calls (same process)</td><td>ZMQ message queues (network)</td></tr>
+              <tr><td>Sensor</td><td>Physics simulation (theta array)</td><td>Real serial hardware (fan.get_fan_raw_angle())</td></tr>
+              <tr><td>Delay model</td><td>Explicit ring buffer + jitter</td><td>Network latency (implicit, up to timeout_s)</td></tr>
+              <tr><td>PID formula</td><td>Same 2nd-order difference equation</td><td>Same — different notation, different limits</td></tr>
+              <tr><td>Output limits</td><td>[-400, +400] (force)</td><td>[0, 1000] (fan PWM)</td></tr>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- QUIZ TAB -->
+    <div class="tab-pane" id="t3-quiz">
+      <div class="quiz-container" id="quiz-t3"></div>
+    </div>
+
+    <!-- SELF CHECK -->
+    <div class="tab-pane" id="t3-selfcheck">
+      <div class="card">
+        <h3>✅ Self-Assessment — Task 3</h3>
+        <ul class="self-assess" id="sa-t3">
+          <li><div class="self-check"></div>Draw the system architecture (server, 2 RPis, fan hardware)</li>
+          <li><div class="self-check"></div>Explain the complete control loop data flow</li>
+          <li><div class="self-check"></div>Write receiveError() from memory</li>
+          <li><div class="self-check"></div>Write sendPWM() from memory</li>
+          <li><div class="self-check"></div>Write receivePWM() from memory</li>
+          <li><div class="self-check"></div>Write sendAngle() from memory</li>
+          <li><div class="self-check"></div>Write run() for both ControlService and FanService</li>
+          <li><div class="self-check"></div>Explain what UMAX=1000, UMIN=0 means for a fan (vs Task 1 ±400)</li>
+          <li><div class="self-check"></div>Explain the port matching requirement (sender_port ↔ receiver port)</li>
+          <li><div class="self-check"></div>Explain what timeout_s does and why it's needed</li>
+          <li><div class="self-check"></div>Write update_params() including all ke/ku pre-computations</li>
+          <li><div class="self-check"></div>Write output() with correct e/u shift and discrete PID formula</li>
+          <li><div class="self-check"></div>Explain why get_fan_raw_angle().second (not .first)</li>
+          <li><div class="self-check"></div>Explain what happens if a message contains null or no "data" field</li>
+          <li><div class="self-check"></div>Explain the difference between com_socket_zmq and com_socket_queue</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <p>ES Lab Exam Prep · University of Siegen · Built from your submitted code</p>
+</footer>
+
+<script src="assets/app.js"></script>
+<script src="assets/questions_t3.js"></script>
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    if (typeof QUESTIONS_T3 !== 'undefined') {
+      window.quizEngines['quiz_t3'] = new QuizEngine(QUESTIONS_T3, 'quiz-t3', 'quiz_t3');
+    }
+    initSelfAssess('t3');
+  });
+</script>
+</body>
+</html>

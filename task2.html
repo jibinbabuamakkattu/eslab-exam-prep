@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Task 2 — Scheduling | ES Lab Exam Prep</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<nav class="navbar">
+  <div class="nav-brand">⚙️ ES Lab Exam Prep</div>
+  <ul class="nav-links">
+    <li><a href="index.html">Home</a></li>
+    <li><a href="task1.html">Task 1 — PID</a></li>
+    <li><a href="task2.html" class="active">Task 2 — Scheduling</a></li>
+    <li><a href="task3.html">Task 3 — Distributed</a></li>
+    <li><a href="flashcards.html">Flashcards</a></li>
+    <li><a href="exam.html">Exam Mode</a></li>
+    <li><a href="revision.html">Master Revision</a></li>
+  </ul>
+  <button class="hamburger" onclick="toggleNav()">☰</button>
+</nav>
+
+<div class="task-page">
+  <div class="task-header">
+    <div class="lab-badge t2">Task 2</div>
+    <h1>Real-Time Scheduling Algorithms</h1>
+    <div class="task-meta">
+      <span>📁 Python · algorithms.py</span>
+      <span>🎯 LDF · EDF · LL · Single-node · Multi-node</span>
+      <span>⭐ Difficulty: Hard</span>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <div class="tab-bar">
+      <button class="tab-btn active" data-tab="t2-overview">Overview</button>
+      <button class="tab-btn" data-tab="t2-ldf">LDF Algorithm</button>
+      <button class="tab-btn" data-tab="t2-edf">EDF Algorithm</button>
+      <button class="tab-btn" data-tab="t2-ll">LL Algorithm</button>
+      <button class="tab-btn" data-tab="t2-multi">Multi-Node</button>
+      <button class="tab-btn" data-tab="t2-theory">Theory</button>
+      <button class="tab-btn" data-tab="t2-quiz">Quiz (32 Q)</button>
+      <button class="tab-btn" data-tab="t2-selfcheck">Self-Check</button>
+    </div>
+
+    <!-- OVERVIEW -->
+    <div class="tab-pane active" id="t2-overview">
+      <div class="card-grid">
+        <div class="card">
+          <h3>🎯 Task Objective</h3>
+          <p class="text-muted">Implement 5 real-time scheduling algorithms for task graphs (DAGs) on single and multi-core systems. Tasks have dependencies (messages = edges), worst-case execution times, and deadlines.</p>
+          <div class="info-box theory mt1">
+            <strong>Core Problem:</strong> Given a set of tasks with dependencies and deadlines, produce a valid schedule that respects dependencies and minimizes missed deadlines.
+          </div>
+        </div>
+        <div class="card">
+          <h3>📊 The 5 Algorithms</h3>
+          <table class="compare-table">
+            <tr><th>Algorithm</th><th>Selection Rule</th><th>Nodes</th></tr>
+            <tr><td><code>ldf_single_node</code></td><td>Latest Deadline First (static)</td><td>1</td></tr>
+            <tr><td><code>edf_single_node</code></td><td>Earliest Deadline First (dynamic)</td><td>1</td></tr>
+            <tr><td><code>ll_multinode_no_delay</code></td><td>Least Laxity</td><td>N</td></tr>
+            <tr><td><code>ldf_multinode_no_delay</code></td><td>Latest Deadline First</td><td>N</td></tr>
+            <tr><td><code>edf_multinode_no_delay</code></td><td>Earliest Deadline First</td><td>N</td></tr>
+          </table>
+        </div>
+      </div>
+
+      <div class="card mt2">
+        <h3>🗺️ Data Model</h3>
+        <div class="card-grid">
+          <div>
+            <h4 class="text-accent mb1">Application Data</h4>
+            <pre class="code-block"><code>{
+  "tasks": [
+    {"id": "T1", "wcet": 3, "deadline": 10},
+    {"id": "T2", "wcet": 2, "deadline": 7}
+  ],
+  "messages": [
+    {"sender": "T1", "receiver": "T2"}
+  ]
+}</code></pre>
+            <p class="small text-muted mt1">Messages = edges = dependencies</p>
+          </div>
+          <div>
+            <h4 class="text-accent mb1">Platform Data</h4>
+            <pre class="code-block"><code>{
+  "nodes": [
+    {"id": "N1", "type": "compute"},
+    {"id": "N2", "type": "compute"},
+    {"id": "SW1", "type": "switch"}
+  ]
+}</code></pre>
+            <p class="small text-muted mt1">Only "compute" nodes are schedulable</p>
+          </div>
+        </div>
+        <h4 class="mt2 mb1">Task Graph (DAG)</h4>
+        <div class="dataflow">
+<span class="df-var">T1</span> ──────→ <span class="df-var">T2</span> ──────→ <span class="df-var">T4</span>
+         ↘
+<span class="df-var">T3</span> ────────────────→ <span class="df-var">T5</span>
+
+<span class="df-step">T2 cannot start until T1 completes</span>
+<span class="df-step">T4 cannot start until T2 completes</span>
+<span class="df-step">T5 cannot start until T3 completes</span>
+        </div>
+      </div>
+
+      <div class="card mt2">
+        <h3>⚡ Helper Functions (Shared by All Algorithms)</h3>
+        <div class="card-grid">
+          <div class="accordion">
+            <div class="acc-header"><span class="acc-title">build_graph(application_data)</span><span class="acc-arrow">▶</span></div>
+            <div class="acc-body">
+              <pre class="code-block"><code>G = nx.DiGraph()
+for task in application_data["tasks"]:
+    G.add_node(task["id"], wcet=task["wcet"], deadline=task["deadline"])
+for msg in application_data["messages"]:
+    G.add_edge(msg["sender"], msg["receiver"])
+return G</code></pre>
+              <p class="small text-muted mt1">Builds a directed acyclic graph. Node attributes: wcet, deadline. Edges encode data dependencies (sender must finish before receiver starts).</p>
+            </div>
+          </div>
+          <div class="accordion">
+            <div class="acc-header"><span class="acc-title">get_compute_nodes(platform_data)</span><span class="acc-arrow">▶</span></div>
+            <div class="acc-body">
+              <pre class="code-block"><code>return [node["id"] for node in platform_data["nodes"]
+        if node.get("type") == "compute"]</code></pre>
+              <p class="small text-muted mt1">Returns only compute node IDs. Filters out switches, network nodes etc.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- LDF TAB -->
+    <div class="tab-pane" id="t2-ldf">
+      <div class="card">
+        <h3>📋 LDF (Latest Deadline First) — Lawler's Algorithm</h3>
+        <div class="info-box theory">
+          <strong>Key Insight:</strong> LDF builds the schedule BACKWARD. It picks tasks from the end of the schedule (no successors, latest deadline) and reverses. This gives a globally-optimal priority ordering.
+        </div>
+
+        <h3 class="mt2">Step 1 — get_ldf_sequence(G) — Build the order</h3>
+        <div class="dataflow">
+<span class="df-step">While nodes remain in graph:</span>
+  1. Find tasks with out_degree = 0 (no successors → candidates for last slot)
+  2. Pick the one with MAXIMUM deadline (ties: larger task ID)
+  3. Append to seq[], remove from graph
+<span class="df-step">After loop: seq.reverse() → execution order</span>
+        </div>
+        <pre class="code-block"><code>def get_ldf_sequence(G):
+    G_copy = G.copy()  # don't destroy original!
+    seq = []
+    while G_copy.nodes():
+        out_degree = {n: G_copy.out_degree(n) for n in G_copy.nodes()}
+        available = [n for n in G_copy.nodes() if out_degree[n] == 0]
+        if not available:
+            break
+        # Pick LATEST deadline among tasks with no successors
+        task = max(available, key=lambda n: (G_copy.nodes[n]['deadline'], n))
+        seq.append(task)
+        G_copy.remove_node(task)
+    seq.reverse()  # Built backward → reverse for forward order
+    return seq</code></pre>
+
+        <h3 class="mt2">Step 2 — Execute the sequence</h3>
+        <pre class="code-block"><code>for task in seq:
+    # Drop if any predecessor missed (cascade)
+    if any(p not in end_times for p in G.predecessors(task)):
+        continue
+    
+    pred_end = max([end_times[p] for p in G.predecessors(task)] + [0])
+    start_time = max(current_time, pred_end)
+    end_time = start_time + G.nodes[task]['wcet']
+    
+    if end_time > G.nodes[task]['deadline']:  # Deadline check
+        missed_deadlines.append(task)
+        # NOT added to end_times → successors will be dropped
+    else:
+        schedule.append({...})
+        end_times[task] = end_time
+        current_time = end_time</code></pre>
+
+        <div class="info-box exam mt2">
+          <strong>⚠️ Exam: Two ways to drop successors in LDF</strong><br>
+          1. Task misses deadline → not added to <code>end_times</code><br>
+          2. Successor check: <code>if any(p not in end_times for p in G.predecessors(task))</code><br>
+          → Cascades automatically through all transitive successors.
+        </div>
+      </div>
+    </div>
+
+    <!-- EDF TAB -->
+    <div class="tab-pane" id="t2-edf">
+      <div class="card">
+        <h3>📋 EDF (Earliest Deadline First) — Dynamic Scheduling</h3>
+        <div class="info-box theory">
+          <strong>Key Insight:</strong> EDF is DYNAMIC — it maintains a ready queue sorted by deadline. Ready tasks are those whose predecessors have all completed. It re-evaluates priorities after every task completes.
+        </div>
+
+        <h3 class="mt2">Initialization</h3>
+        <pre class="code-block"><code>G = build_graph(application_data)
+ready_tasks = [n for n in G.nodes() if G.in_degree(n) == 0]  # Root tasks
+in_degree = {n: G.in_degree(n) for n in G.nodes()}  # Track remaining deps</code></pre>
+
+        <h3 class="mt2">Main Loop</h3>
+        <pre class="code-block"><code>while ready_tasks:
+    # Sort by EARLIEST deadline (dynamic re-sort every iteration)
+    ready_tasks.sort(key=lambda x: (G.nodes[x]['deadline'], x))
+    task = ready_tasks.pop(0)  # Take the most urgent task
+    
+    pred_end = max([end_times[p] for p in G.predecessors(task)] + [0])
+    start_time = max(current_time, pred_end)
+    end_time = start_time + G.nodes[task]['wcet']
+    
+    if end_time > G.nodes[task]['deadline']:
+        missed_deadlines.append(task)
+        continue  # Successors blocked: in_degree never reaches 0
+    
+    schedule.append({...})
+    current_time = end_time
+    
+    # Unlock successors whose all predecessors are done
+    for succ in G.successors(task):
+        in_degree[succ] -= 1
+        if in_degree[succ] == 0:
+            ready_tasks.append(succ)  # Successor is now ready!</code></pre>
+
+        <div class="info-box exam mt2">
+          <strong>⚠️ Exam: How successors are blocked in EDF</strong><br>
+          When a task is dropped (missed deadline + <code>continue</code>), it does NOT unlock its successors. <code>in_degree[succ]</code> is never decremented → never reaches 0 → successors never enter <code>ready_tasks</code>. Cascade happens implicitly.
+        </div>
+
+        <div class="accordion mt2">
+          <div class="acc-header"><span class="acc-title">LDF vs EDF — Side-by-side comparison</span><span class="acc-arrow">▶</span></div>
+          <div class="acc-body">
+            <table class="compare-table">
+              <tr><th>Aspect</th><th>LDF</th><th>EDF</th></tr>
+              <tr><td>Priority</td><td>Static (computed once)</td><td>Dynamic (re-sorted each step)</td></tr>
+              <tr><td>Starting point</td><td>Root + leaf tasks (via Lawler)</td><td>Root tasks only (in_degree=0)</td></tr>
+              <tr><td>Queue structure</td><td>Pre-computed ordered list</td><td>Dynamic ready queue</td></tr>
+              <tr><td>Successor blocking</td><td>end_times dict (explicit)</td><td>in_degree counter (implicit)</td></tr>
+              <tr><td>Optimality</td><td>Optimal for feasibility</td><td>Optimal for single-processor</td></tr>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- LL TAB -->
+    <div class="tab-pane" id="t2-ll">
+      <div class="card">
+        <h3>📋 LL (Least Laxity) — Multi-node Scheduling</h3>
+        <div class="info-box theory">
+          <strong>Laxity Definition:</strong> Laxity = Deadline − WCET (static). The task with the smallest laxity is most urgently at risk of missing its deadline → schedule it first.
+        </div>
+
+        <h3 class="mt2">Laxity Formula (as implemented)</h3>
+        <div class="equation">laxity = deadline − WCET</div>
+        <p class="small text-muted">Note: True dynamic laxity = deadline − (current_time + WCET). The submitted code uses the simplified static version which worked for all test cases.</p>
+
+        <h3 class="mt2">Sort Key</h3>
+        <pre class="code-block"><code>ready_tasks.sort(key=lambda x: (G.nodes[x]['deadline'] - G.nodes[x]['wcet'], x))</code></pre>
+
+        <h3 class="mt2">Structure (similar to EDF multinode)</h3>
+        <div class="dataflow">
+<span class="df-step">While ready_tasks or running_tasks:</span>
+  1. Sort ready_tasks by laxity (ascending = least laxity first)
+  2. Assign each ready task to a free node (pop from available_nodes)
+  3. Check deadline feasibility: if end_time > deadline → miss
+  4. Add to running_tasks if scheduled
+  5. If no free nodes: advance time to next task completion
+  6. On task completion: free the node, unlock successors
+        </div>
+
+        <div class="accordion mt2">
+          <div class="acc-header"><span class="acc-title">Complete LL multinode implementation</span><span class="acc-arrow">▶</span></div>
+          <div class="acc-body">
+            <pre class="code-block"><code>def ll_multinode_no_delay(application_data, platform_data):
+    G = build_graph(application_data)
+    ready_tasks = [n for n in G.nodes() if G.in_degree(n) == 0]
+    in_degree = {n: G.in_degree(n) for n in G.nodes()}
+    available_nodes = get_compute_nodes(platform_data)
+    available_nodes.sort()
+    running_tasks = []
+    schedule = []
+    missed_deadlines = []
+    current_time = 0
+    
+    while ready_tasks or running_tasks:
+        # LL: sort by smallest laxity (= most urgent)
+        ready_tasks.sort(key=lambda x: (G.nodes[x]['deadline'] - G.nodes[x]['wcet'], x))
+        
+        tasks_to_remove = []
+        for task in ready_tasks:
+            if not available_nodes:
+                break  # All nodes busy
+            
+            node_id = available_nodes.pop(0)
+            start_time = current_time
+            end_time = start_time + G.nodes[task]['wcet']
+            
+            if end_time > G.nodes[task]['deadline']:
+                missed_deadlines.append(task)
+                available_nodes.insert(0, node_id)  # Return node!
+                available_nodes.sort()
+                tasks_to_remove.append(task)
+                continue
+            
+            running_tasks.append((end_time, task, node_id))
+            schedule.append({...})
+            tasks_to_remove.append(task)
+        
+        for task in tasks_to_remove:
+            ready_tasks.remove(task)
+        
+        # Advance time to next completion
+        if running_tasks:
+            running_tasks.sort(key=lambda x: (x[0], x[1]))
+            current_time = running_tasks[0][0]
+            finished = [t for t in running_tasks if t[0] == current_time]
+            running_tasks = [t for t in running_tasks if t[0] > current_time]
+            for t_end, t_task, t_node in finished:
+                available_nodes.append(t_node)
+                available_nodes.sort()
+                for succ in G.successors(t_task):
+                    in_degree[succ] -= 1
+                    if in_degree[succ] == 0:
+                        ready_tasks.append(succ)
+    
+    return {"schedule": schedule, "missed_deadlines": missed_deadlines, "name": "LL(without delay)"}</code></pre>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MULTI-NODE TAB -->
+    <div class="tab-pane" id="t2-multi">
+      <div class="card">
+        <h3>🖥️ Multi-node Extensions</h3>
+        <p class="text-muted mb2">Both LDF and EDF are extended to multiple compute nodes. The key addition: tracking which nodes are free and finding the best node for each task.</p>
+
+        <h3>LDF Multinode — Node Selection</h3>
+        <pre class="code-block"><code># For each task in LDF sequence:
+pred_end = max([end_times[p] for p in G.predecessors(task)] + [0])
+
+best_node = None
+earliest_start = float('inf')
+
+for node in available_nodes:
+    start = max(pred_end, node_free_times[node])  # Can't start before deps OR node free
+    if start < earliest_start:
+        earliest_start = start
+        best_node = node
+    elif start == earliest_start:
+        # Tiebreak: prefer node idle longest (load balancing)
+        if best_node is None or node_free_times[node] < node_free_times[best_node]:
+            best_node = node</code></pre>
+
+        <div class="info-box exam mt1">
+          <strong>⚠️ Exam: node_free_times vs running_tasks</strong><br>
+          LDF multinode uses <code>node_free_times</code> (dict: node → time when free). EDF multinode uses <code>available_nodes</code> list + <code>running_tasks</code> (task still holds node until it finishes). Two different approaches to the same problem.
+        </div>
+
+        <h3 class="mt2">EDF Multinode — Parallel Execution</h3>
+        <div class="dataflow">
+<span class="df-step">For each iteration:</span>
+  1. Sort ready_tasks by deadline
+  2. For each task: pop a free node from available_nodes
+  3. Assign task to node → add to running_tasks
+  4. When no more free nodes: break inner loop
+  5. Fast-forward time to nearest task completion
+  6. Release node(s), unlock successors
+        </div>
+        <p class="text-muted">EDF multinode can run MULTIPLE tasks simultaneously (one per available node per time slice).</p>
+
+        <div class="accordion mt2">
+          <div class="acc-header"><span class="acc-title">Key data structures for multi-node tracking</span><span class="acc-arrow">▶</span></div>
+          <div class="acc-body">
+            <table class="compare-table">
+              <tr><th>Structure</th><th>In LDF multinode</th><th>In EDF multinode</th></tr>
+              <tr><td>Node availability</td><td><code>node_free_times = {node: 0}</code></td><td><code>available_nodes</code> list</td></tr>
+              <tr><td>Running tasks</td><td>Implicit (node_free_times)</td><td><code>running_tasks = [(end_time, task, node)]</code></td></tr>
+              <tr><td>Time advance</td><td>Compute earliest start per node</td><td>Jump to min(end_times in running_tasks)</td></tr>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- THEORY TAB -->
+    <div class="tab-pane" id="t2-theory">
+      <div class="card">
+        <h3>📚 Theory for Task 2</h3>
+        <div class="accordion">
+          <div class="acc-header"><span class="acc-title">Real-Time Scheduling Basics</span><span class="acc-arrow">▶</span></div>
+          <div class="acc-body">
+            <table class="compare-table">
+              <tr><th>Term</th><th>Definition</th></tr>
+              <tr><td>WCET</td><td>Worst Case Execution Time — maximum task duration</td></tr>
+              <tr><td>Deadline</td><td>Latest time by which task must COMPLETE (hard deadline)</td></tr>
+              <tr><td>Laxity</td><td>deadline − WCET (or − (current+WCET) dynamically) — slack time</td></tr>
+              <tr><td>Precedence constraint</td><td>Task B cannot start until Task A completes (A→B edge)</td></tr>
+              <tr><td>DAG</td><td>Directed Acyclic Graph — represents task dependencies</td></tr>
+              <tr><td>Feasible schedule</td><td>All deadlines met with dependencies respected</td></tr>
+            </table>
+          </div>
+        </div>
+        <div class="accordion mt1">
+          <div class="acc-header"><span class="acc-title">Algorithm Comparison: When does each win?</span><span class="acc-arrow">▶</span></div>
+          <div class="acc-body">
+            <table class="compare-table">
+              <tr><th>Algorithm</th><th>Optimality</th><th>Best For</th></tr>
+              <tr><td>EDF (single)</td><td>Optimal for single-processor (no precedence)</td><td>Independent tasks with deadlines</td></tr>
+              <tr><td>LDF (single)</td><td>Optimal for single-processor with precedence</td><td>Dependent tasks</td></tr>
+              <tr><td>LL (multi)</td><td>Optimal for preemptive multiprocessor</td><td>Dynamic urgent prioritization</td></tr>
+              <tr><td>LDF (multi)</td><td>Heuristic</td><td>Dependent tasks on multiple cores</td></tr>
+              <tr><td>EDF (multi)</td><td>Heuristic</td><td>Parallel execution of independent tasks</td></tr>
+            </table>
+          </div>
+        </div>
+        <div class="accordion mt1">
+          <div class="acc-header"><span class="acc-title">Lawler's Algorithm — Why build backward?</span><span class="acc-arrow">▶</span></div>
+          <div class="acc-body">
+            <p>Lawler's insight: in a sequence with precedence constraints, the LAST task must be schedulable (can finish before its deadline). Among all tasks eligible to be last (no successors), the one with the latest deadline should go last — it has the most flexibility. By building from the end and reversing, we construct an optimal ordering.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- QUIZ TAB -->
+    <div class="tab-pane" id="t2-quiz">
+      <div class="quiz-container" id="quiz-t2"></div>
+    </div>
+
+    <!-- SELF CHECK -->
+    <div class="tab-pane" id="t2-selfcheck">
+      <div class="card">
+        <h3>✅ Self-Assessment — Task 2</h3>
+        <ul class="self-assess" id="sa-t2">
+          <li><div class="self-check"></div>Explain the DAG model: what are nodes, edges, WCET, deadline</li>
+          <li><div class="self-check"></div>Implement build_graph() from memory</li>
+          <li><div class="self-check"></div>Explain Lawler's algorithm step by step</li>
+          <li><div class="self-check"></div>Write get_ldf_sequence() including the max() key and seq.reverse()</li>
+          <li><div class="self-check"></div>Explain how LDF drops successor tasks using end_times</li>
+          <li><div class="self-check"></div>Explain EDF: dynamic sort, in_degree tracking, successor unlock</li>
+          <li><div class="self-check"></div>Write the EDF successor unlock loop</li>
+          <li><div class="self-check"></div>Explain how EDF drops successors implicitly via in_degree</li>
+          <li><div class="self-check"></div>Define laxity and write the sort key for LL</li>
+          <li><div class="self-check"></div>Explain node_free_times and available_nodes patterns</li>
+          <li><div class="self-check"></div>Explain the time-advance mechanism in multi-node EDF</li>
+          <li><div class="self-check"></div>State the standardized return format of all 5 functions</li>
+          <li><div class="self-check"></div>Explain why G.copy() is needed in get_ldf_sequence</li>
+          <li><div class="self-check"></div>Trace EDF schedule for 3 tasks manually</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <p>ES Lab Exam Prep · University of Siegen · Built from your submitted code</p>
+</footer>
+
+<script src="assets/app.js"></script>
+<script src="assets/questions_t2.js"></script>
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    if (typeof QUESTIONS_T2 !== 'undefined') {
+      window.quizEngines['quiz_t2'] = new QuizEngine(QUESTIONS_T2, 'quiz-t2', 'quiz_t2');
+    }
+    initSelfAssess('t2');
+  });
+</script>
+</body>
+</html>

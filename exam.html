@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Exam Mode | ES Lab Exam Prep</title>
+<link rel="stylesheet" href="assets/style.css">
+<style>
+.exam-setup { max-width: 600px; margin: 2rem auto; text-align: center; }
+.exam-setup h2 { margin-bottom: 1rem; }
+.filter-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin: 1.5rem 0; }
+.filter-btn {
+  padding: 1rem; border-radius: 10px; border: 2px solid var(--border);
+  background: var(--card); cursor: pointer; transition: all 0.2s;
+  font-size: 0.9rem; color: var(--text);
+}
+.filter-btn.selected { border-color: var(--accent); background: rgba(79,156,249,0.1); }
+.filter-btn.selected.t1 { border-color: var(--t1); background: rgba(59,130,246,0.1); }
+.filter-btn.selected.t2 { border-color: var(--t2); background: rgba(16,185,129,0.1); }
+.filter-btn.selected.t3 { border-color: var(--t3); background: rgba(245,158,11,0.1); }
+.timer-display { font-size: 3rem; font-weight: 800; text-align: center; color: var(--accent); margin: 1rem 0; transition: color 0.3s; }
+.timer-display.urgent { color: var(--danger); }
+.score-display { text-align: center; padding: 2rem; background: var(--card); border-radius: var(--radius); }
+.score-big { font-size: 4rem; font-weight: 800; color: var(--accent); }
+.score-grade { font-size: 1.5rem; font-weight: 700; margin: 0.5rem 0; }
+</style>
+</head>
+<body>
+<nav class="navbar">
+  <div class="nav-brand">⚙️ ES Lab Exam Prep</div>
+  <ul class="nav-links">
+    <li><a href="index.html">Home</a></li>
+    <li><a href="task1.html">Task 1 — PID</a></li>
+    <li><a href="task2.html">Task 2 — Scheduling</a></li>
+    <li><a href="task3.html">Task 3 — Distributed</a></li>
+    <li><a href="flashcards.html">Flashcards</a></li>
+    <li><a href="exam.html" class="active">Exam Mode</a></li>
+    <li><a href="revision.html">Master Revision</a></li>
+  </ul>
+  <button class="hamburger" onclick="toggleNav()">☰</button>
+</nav>
+
+<div class="exam-page">
+
+  <!-- SETUP SCREEN -->
+  <div id="exam-setup">
+    <div class="exam-setup">
+      <h1>🎓 Exam Mode</h1>
+      <p class="text-muted">Simulates real exam conditions. No reveal button. Timed. Choose questions from one or more tasks.</p>
+
+      <h2>Select Question Banks</h2>
+      <div class="filter-grid">
+        <button class="filter-btn t1 selected" data-task="t1" onclick="toggleTask(this)">
+          <div style="font-size:1.5rem">📐</div>
+          Task 1 — PID<br>
+          <span class="small">(32 questions)</span>
+        </button>
+        <button class="filter-btn t2 selected" data-task="t2" onclick="toggleTask(this)">
+          <div style="font-size:1.5rem">📊</div>
+          Task 2 — Scheduling<br>
+          <span class="small">(32 questions)</span>
+        </button>
+        <button class="filter-btn t3 selected" data-task="t3" onclick="toggleTask(this)">
+          <div style="font-size:1.5rem">📡</div>
+          Task 3 — Fan<br>
+          <span class="small">(32 questions)</span>
+        </button>
+      </div>
+
+      <div style="margin: 1rem 0">
+        <label style="display:block;margin-bottom:0.5rem;font-weight:600">Number of questions:</label>
+        <input type="range" id="q-count" min="5" max="30" value="15" style="width:100%">
+        <span id="q-count-display">15</span> questions
+      </div>
+
+      <div style="margin: 1rem 0">
+        <label style="display:block;margin-bottom:0.5rem;font-weight:600">Time limit:</label>
+        <select id="time-limit" style="background:var(--bg3);color:var(--text);border:1px solid var(--border);padding:0.5rem;border-radius:6px;width:100%">
+          <option value="0">No time limit</option>
+          <option value="10" selected>10 minutes</option>
+          <option value="20">20 minutes</option>
+          <option value="30">30 minutes</option>
+          <option value="45">45 minutes</option>
+        </select>
+      </div>
+
+      <button class="btn btn-primary" style="width:100%;margin-top:1rem;font-size:1.1rem" onclick="startExam()">▶ Start Exam</button>
+    </div>
+  </div>
+
+  <!-- EXAM SCREEN -->
+  <div id="exam-running" class="hidden">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;flex-wrap:wrap;gap:1rem">
+      <h2>Exam Mode</h2>
+      <div id="timer" class="timer-display">00:00</div>
+      <div>
+        <span id="exam-progress" class="text-muted">0 / 0</span>
+        <button class="btn btn-danger btn-sm" style="margin-left:1rem" onclick="submitExam()">Submit Exam</button>
+      </div>
+    </div>
+    <div id="exam-quiz"></div>
+    <button class="btn btn-primary" style="width:100%;margin-top:2rem" onclick="submitExam()">✅ Submit &amp; See Results</button>
+  </div>
+
+  <!-- RESULTS SCREEN -->
+  <div id="exam-results" class="hidden">
+    <div class="score-display">
+      <div class="score-big" id="final-score">--</div>
+      <div class="score-grade" id="final-grade">--</div>
+      <p class="text-muted" id="final-msg">--</p>
+      <div style="margin-top:2rem;display:flex;gap:1rem;justify-content:center;flex-wrap:wrap">
+        <button class="btn btn-primary" onclick="retryExam()">🔁 Try Again</button>
+        <button class="btn btn-outline" onclick="reviewExam()">📋 Review Answers</button>
+        <a href="index.html" class="btn btn-secondary">🏠 Home</a>
+      </div>
+    </div>
+    <div id="review-section" class="hidden mt2">
+      <h3>Review Wrong Answers</h3>
+      <div id="review-cards"></div>
+    </div>
+  </div>
+
+</div>
+
+<footer><p>ES Lab Exam Prep · University of Siegen</p></footer>
+
+<script src="assets/app.js"></script>
+<script src="assets/questions_t1.js"></script>
+<script src="assets/questions_t2.js"></script>
+<script src="assets/questions_t3.js"></script>
+<script>
+let selectedTasks = new Set(['t1','t2','t3']);
+let examQuestions = [];
+let examScore = 0;
+let examAnswered = 0;
+let timerInterval = null;
+let timerSeconds = 0;
+let examRevealedMap = {};
+let examScoreMap = {};
+
+document.getElementById('q-count').addEventListener('input', function() {
+  document.getElementById('q-count-display').textContent = this.value;
+});
+
+function toggleTask(btn) {
+  const task = btn.dataset.task;
+  if (selectedTasks.has(task) && selectedTasks.size > 1) {
+    selectedTasks.delete(task);
+    btn.classList.remove('selected');
+  } else if (!selectedTasks.has(task)) {
+    selectedTasks.add(task);
+    btn.classList.add('selected');
+  }
+}
+
+function startExam() {
+  const all = [];
+  if (selectedTasks.has('t1') && typeof QUESTIONS_T1 !== 'undefined') all.push(...QUESTIONS_T1);
+  if (selectedTasks.has('t2') && typeof QUESTIONS_T2 !== 'undefined') all.push(...QUESTIONS_T2);
+  if (selectedTasks.has('t3') && typeof QUESTIONS_T3 !== 'undefined') all.push(...QUESTIONS_T3);
+
+  const n = Math.min(parseInt(document.getElementById('q-count').value), all.length);
+  examQuestions = shuffle(all).slice(0, n);
+  examScore = 0;
+  examAnswered = 0;
+  examRevealedMap = {};
+  examScoreMap = {};
+
+  document.getElementById('exam-setup').classList.add('hidden');
+  document.getElementById('exam-running').classList.remove('hidden');
+  document.getElementById('exam-results').classList.add('hidden');
+
+  renderExamQuestions();
+
+  const timeLimit = parseInt(document.getElementById('time-limit').value);
+  if (timeLimit > 0) {
+    timerSeconds = timeLimit * 60;
+    updateTimerDisplay();
+    timerInterval = setInterval(() => {
+      timerSeconds--;
+      updateTimerDisplay();
+      if (timerSeconds <= 0) {
+        clearInterval(timerInterval);
+        submitExam();
+      }
+      if (timerSeconds <= 60) {
+        document.getElementById('timer').classList.add('urgent');
+      }
+    }, 1000);
+  } else {
+    document.getElementById('timer').textContent = '∞';
+  }
+}
+
+function updateTimerDisplay() {
+  const m = Math.floor(timerSeconds/60).toString().padStart(2,'0');
+  const s = (timerSeconds%60).toString().padStart(2,'0');
+  document.getElementById('timer').textContent = `${m}:${s}`;
+}
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length-1; i > 0; i--) {
+    const j = Math.floor(Math.random()*(i+1));
+    [a[i],a[j]]=[a[j],a[i]];
+  }
+  return a;
+}
+
+function renderExamQuestions() {
+  const container = document.getElementById('exam-quiz');
+  container.innerHTML = '';
+  document.getElementById('exam-progress').textContent = `0 / ${examQuestions.length}`;
+
+  examQuestions.forEach((q, idx) => {
+    const card = document.createElement('div');
+    card.className = 'question-card';
+    card.id = `exam_q_${idx}`;
+
+    const diffClass = {easy:'diff-easy',medium:'diff-medium',hard:'diff-hard'}[q.difficulty]||'diff-medium';
+    let html = `
+      <div class="q-header">
+        <span class="q-number">Q${idx+1} / ${examQuestions.length}</span>
+        <span class="q-difficulty ${diffClass}">${q.difficulty||'medium'}</span>
+      </div>
+      <div class="q-text">${q.question}</div>
+    `;
+    if (q.code) html += `<div class="q-code"><pre class="code-block"><code>${escapeHtml(q.code)}</code></pre></div>`;
+
+    if (q.type === 'mcq' && q.options) {
+      html += `<div class="q-options" id="exam_opts_${idx}">`;
+      q.options.forEach((opt, oi) => {
+        html += `<div class="q-option" data-idx="${oi}" onclick="examSelectOption(${idx},${oi})">${opt}</div>`;
+      });
+      html += '</div>';
+    } else {
+      html += `<textarea class="q-input" id="exam_input_${idx}" placeholder="Your answer..."></textarea>
+               <button class="btn btn-sm btn-outline" onclick="examMarkCorrect(${idx})">✓ Mark Correct</button>
+               <button class="btn btn-sm btn-outline" style="color:var(--danger)" onclick="examMarkWrong(${idx})">✗ Mark Wrong</button>`;
+    }
+
+    html += `<div class="q-answer hidden" id="exam_ans_${idx}">
+      <h4>Answer</h4><div>${q.answer}</div>
+      ${q.explanation ? `<div class="mt1 small text-muted">${q.explanation}</div>` : ''}
+    </div>`;
+
+    card.innerHTML = html;
+    container.appendChild(card);
+  });
+}
+
+function examSelectOption(qIdx, optIdx) {
+  if (examRevealedMap[qIdx]) return;
+  const q = examQuestions[qIdx];
+  const opts = document.getElementById(`exam_opts_${qIdx}`);
+  opts.querySelectorAll('.q-option').forEach(o => o.classList.remove('selected'));
+  opts.querySelectorAll('.q-option')[optIdx].classList.add('selected');
+  examRevealedMap[qIdx] = true;
+
+  const isCorrect = optIdx === q.correctIndex;
+  opts.querySelectorAll('.q-option')[q.correctIndex].classList.add('reveal-correct');
+  if (!isCorrect) opts.querySelectorAll('.q-option')[optIdx].classList.add('wrong');
+
+  examScoreMap[qIdx] = isCorrect ? 1 : 0;
+  document.getElementById(`exam_q_${qIdx}`).classList.add(isCorrect ? 'correct' : 'wrong');
+  document.getElementById(`exam_ans_${qIdx}`).classList.remove('hidden');
+
+  examAnswered = Object.keys(examRevealedMap).length;
+  document.getElementById('exam-progress').textContent = `${examAnswered} / ${examQuestions.length}`;
+}
+
+function examMarkCorrect(qIdx) {
+  if (examRevealedMap[qIdx]) return;
+  examRevealedMap[qIdx] = true;
+  examScoreMap[qIdx] = 1;
+  document.getElementById(`exam_q_${qIdx}`).classList.add('correct');
+  document.getElementById(`exam_ans_${qIdx}`).classList.remove('hidden');
+  examAnswered = Object.keys(examRevealedMap).length;
+  document.getElementById('exam-progress').textContent = `${examAnswered} / ${examQuestions.length}`;
+}
+
+function examMarkWrong(qIdx) {
+  if (examRevealedMap[qIdx]) return;
+  examRevealedMap[qIdx] = true;
+  examScoreMap[qIdx] = 0;
+  document.getElementById(`exam_q_${qIdx}`).classList.add('wrong');
+  document.getElementById(`exam_ans_${qIdx}`).classList.remove('hidden');
+  examAnswered = Object.keys(examRevealedMap).length;
+  document.getElementById('exam-progress').textContent = `${examAnswered} / ${examQuestions.length}`;
+}
+
+function submitExam() {
+  clearInterval(timerInterval);
+
+  // Reveal all unanswered
+  examQuestions.forEach((q, idx) => {
+    if (!examRevealedMap[idx]) {
+      examRevealedMap[idx] = true;
+      if (examScoreMap[idx] === undefined) examScoreMap[idx] = 0;
+      document.getElementById(`exam_ans_${idx}`)?.classList.remove('hidden');
+    }
+  });
+
+  const total = examQuestions.length;
+  const score = Object.values(examScoreMap).reduce((a,b)=>a+b,0);
+  const pct = Math.round(score/total*100);
+
+  let grade = pct >= 90 ? 'Excellent! 🌟' : pct >= 75 ? 'Good! 👍' : pct >= 60 ? 'Passing ✓' : 'Need More Study ❌';
+  let msg = pct >= 75 ? 'You\'re well-prepared for the exam!' : 'Review the wrong answers and try again.';
+
+  document.getElementById('exam-running').classList.add('hidden');
+  document.getElementById('exam-results').classList.remove('hidden');
+  document.getElementById('final-score').textContent = `${score}/${total} (${pct}%)`;
+  document.getElementById('final-grade').textContent = grade;
+  document.getElementById('final-msg').textContent = msg;
+
+  localStorage.setItem('quiz_exam', JSON.stringify({score, total}));
+}
+
+function retryExam() {
+  clearInterval(timerInterval);
+  document.getElementById('exam-results').classList.add('hidden');
+  document.getElementById('exam-setup').classList.remove('hidden');
+}
+
+function reviewExam() {
+  document.getElementById('review-section').classList.remove('hidden');
+  const container = document.getElementById('review-cards');
+  container.innerHTML = '';
+  examQuestions.forEach((q, idx) => {
+    if (examScoreMap[idx] === 0) {
+      const div = document.createElement('div');
+      div.className = 'question-card wrong';
+      div.innerHTML = `<div class="q-number">Q${idx+1}</div><div class="q-text">${q.question}</div>
+        <div class="q-answer visible"><h4>Answer</h4><div>${q.answer}</div>
+        ${q.explanation ? `<div class="mt1 small text-muted">${q.explanation}</div>` : ''}
+        </div>`;
+      container.appendChild(div);
+    }
+  });
+  if (!container.children.length) container.innerHTML = '<p class="text-muted">No wrong answers! Perfect score! 🎉</p>';
+}
+</script>
+</body>
+</html>

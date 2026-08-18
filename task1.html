@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Task 1 — PID Simulator | ES Lab Exam Prep</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<nav class="navbar">
+  <div class="nav-brand">⚙️ ES Lab Exam Prep</div>
+  <ul class="nav-links">
+    <li><a href="index.html">Home</a></li>
+    <li><a href="task1.html" class="active">Task 1 — PID</a></li>
+    <li><a href="task2.html">Task 2 — Scheduling</a></li>
+    <li><a href="task3.html">Task 3 — Distributed</a></li>
+    <li><a href="flashcards.html">Flashcards</a></li>
+    <li><a href="exam.html">Exam Mode</a></li>
+    <li><a href="revision.html">Master Revision</a></li>
+  </ul>
+  <button class="hamburger" onclick="toggleNav()">☰</button>
+</nav>
+
+<div class="task-page">
+  <div class="task-header">
+    <div class="lab-badge t1">Task 1</div>
+    <h1>Inverted Pendulum — PID Simulator</h1>
+    <div class="task-meta">
+      <span>📁 C++ · 4 files</span>
+      <span>🎯 Discrete PID · Ring Buffer · Delay/Jitter · Physics Simulation</span>
+      <span>⭐ Difficulty: Hard</span>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <div class="tab-bar">
+      <button class="tab-btn active" data-tab="t1-overview">Overview</button>
+      <button class="tab-btn" data-tab="t1-pid">PID Controller</button>
+      <button class="tab-btn" data-tab="t1-simulator">Simulator</button>
+      <button class="tab-btn" data-tab="t1-theory">Theory</button>
+      <button class="tab-btn" data-tab="t1-quiz">Quiz (30 Q)</button>
+      <button class="tab-btn" data-tab="t1-selfcheck">Self-Check</button>
+    </div>
+
+    <!-- OVERVIEW TAB -->
+    <div class="tab-pane active" id="t1-overview">
+      <div class="card-grid">
+        <div class="card">
+          <h3>🎯 What Was the Task?</h3>
+          <p style="color:var(--text-muted)">Implement a working inverted pendulum simulation. The pendulum must be kept upright by a PID controller that receives delayed and jitter-affected sensor readings through a circular ring buffer.</p>
+          <div class="info-box theory mt1">
+            <strong>The Core Problem:</strong> Real sensor readings come with delay (network/processing latency) and jitter (random timing variation). You must simulate this using a circular buffer of historical angle measurements, not by simply using the current angle.
+          </div>
+        </div>
+        <div class="card">
+          <h3>📂 File Structure</h3>
+          <table class="compare-table">
+            <tr><th>File</th><th>Who Wrote It</th><th>What It Does</th></tr>
+            <tr><td><code>simulator.h</code></td><td>Framework + Student</td><td>Declares Simulator, SimParams, Cart structs</td></tr>
+            <tr><td><code>simulator.cpp</code></td><td>🟡 Student</td><td>run_simulator, delay/jitter logic</td></tr>
+            <tr><td><code>controller.h</code></td><td>Framework + Student</td><td>Controller interface, PIDController class</td></tr>
+            <tr><td><code>controller.cpp</code></td><td>🟡 Student</td><td>PID output, update_params, reset</td></tr>
+          </table>
+          <p class="small text-muted mt1">🟡 = Primary student implementation</p>
+        </div>
+      </div>
+
+      <div class="card mt2">
+        <h3>🗺️ System Architecture</h3>
+        <div class="dataflow">
+<span class="df-label">CLIENT (browser/frontend)</span>
+    ↕ TCP socket (CommServer — framework, not student work)
+<span class="df-label">SIMULATOR THREAD</span>
+    <span class="df-arrow">→</span> <span class="df-var">theta[]</span> ring buffer (circular, size 1000)
+    <span class="df-arrow">→</span> pick <span class="df-var">theta[delay_index]</span>  ← <span class="df-step">student: delay + jitter calculation</span>
+    <span class="df-arrow">→</span> <span class="df-var">error</span> = ref_angle − theta[delay_index]
+    <span class="df-arrow">→</span> <span class="df-var">F</span> = PIDController::output(−error)  ← <span class="df-step">student: discrete PID formula</span>
+    <span class="df-arrow">→</span> Physics equations → new theta, x
+    <span class="df-arrow">→</span> Advance buffer index <span class="df-var">i</span>
+        </div>
+      </div>
+
+      <div class="card mt2">
+        <h3>⚡ What You Actually Implemented</h3>
+        <div class="card-grid">
+          <div class="accordion">
+            <div class="acc-header">
+              <span class="acc-title">1. PIDController::output(error) — The most important function</span>
+              <span class="acc-arrow">▶</span>
+            </div>
+            <div class="acc-body">
+              <p>Implements the <strong>discrete-time PID difference equation</strong> using stored previous errors and outputs.</p>
+              <pre class="code-block"><code>double uk = (b0/a0)*error + (b1/a0)*previous_errors[1]
+           + (b2/a0)*previous_errors[0]
+           - (a1/a0)*previous_outputs[1]
+           - (a2/a0)*previous_outputs[0];
+
+// Shift history
+previous_errors[0] = previous_errors[1];
+previous_errors[1] = error;
+previous_outputs[0] = previous_outputs[1];
+previous_outputs[1] = uk;
+
+// Apply clamping
+if (uk > clamp_max) return clamp_max;
+if (uk < clamp_min) return clamp_min;
+return uk;</code></pre>
+            </div>
+          </div>
+          <div class="accordion">
+            <div class="acc-header">
+              <span class="acc-title">2. update_params(kp, ki, kd) — Compute b0, b1, b2 coefficients</span>
+              <span class="acc-arrow">▶</span>
+            </div>
+            <div class="acc-body">
+              <p>Every time gains change, the pre-computed coefficients must be recalculated:</p>
+              <pre class="code-block"><code>b0 = kp * a0 + ki * Ts * a0 + kd * N;
+b1 = (kp * a1) - ki * Ts - 2 * kd * N;
+b2 = kp + kd * N;</code></pre>
+              <p class="small text-muted mt1">Where: <code>a0 = 1 + N*Ts</code>, <code>a1 = -(1 + a0)</code>, <code>a2 = 1</code>, <code>N = 100</code>, <code>Ts = 0.001</code></p>
+            </div>
+          </div>
+          <div class="accordion">
+            <div class="acc-header">
+              <span class="acc-title">3. Delay + Jitter Index Calculation — Ring buffer lookup</span>
+              <span class="acc-arrow">▶</span>
+            </div>
+            <div class="acc-body">
+              <pre class="code-block"><code>int delay_in_samples = int(m_params.delay / (1e6 * m_params.delta_t));
+int jitter_in_samples = int(m_params.jitter / (1e6 * m_params.delta_t));
+int effective_delay = delay_in_samples;
+
+if (jitter_in_samples > 0) {
+    int jitter_offset = (rand() % (2 * jitter_in_samples + 1)) - jitter_in_samples;
+    effective_delay += jitter_offset;
+}
+
+if (effective_delay < 0) effective_delay = 0;
+if (effective_delay >= buffer_size) effective_delay = buffer_size - 1;
+
+delay_index = (i - effective_delay + buffer_size) % buffer_size;</code></pre>
+            </div>
+          </div>
+          <div class="accordion">
+            <div class="acc-header">
+              <span class="acc-title">4. Angle wrap-around — Keep theta in [−π, π]</span>
+              <span class="acc-arrow">▶</span>
+            </div>
+            <div class="acc-body">
+              <pre class="code-block"><code>if (std::abs(theta[j]) > M_PI) {
+    theta.at(j) = theta.at(j)
+        - (theta.at(j) / std::abs(theta.at(j))) * 2 * M_PI;
+}</code></pre>
+              <p class="small text-muted mt1">This adds or subtracts 2π to keep the angle in the valid range. The sign of theta determines direction.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PID TAB -->
+    <div class="tab-pane" id="t1-pid">
+      <div class="card">
+        <h3>📐 The Discrete-Time PID Difference Equation</h3>
+        <p class="text-muted mb1">This is the heart of Task 1. The continuous PID is discretized using Tustin (bilinear) approximation with a derivative filter.</p>
+
+        <div class="info-box theory">
+          <strong>The Core Formula (in code):</strong>
+          <pre class="code-block" style="margin-top:0.5rem"><code>u[k] = (b0/a0)*e[k] + (b1/a0)*e[k-1] + (b2/a0)*e[k-2]
+      - (a1/a0)*u[k-1] - (a2/a0)*u[k-2]</code></pre>
+        </div>
+
+        <h3 class="mt2">Variable Meanings</h3>
+        <table class="compare-table">
+          <tr><th>Variable</th><th>Meaning</th><th>Value / Formula</th></tr>
+          <tr><td><code>N</code></td><td>Derivative filter coefficient</td><td>100 (fixed)</td></tr>
+          <tr><td><code>Ts</code></td><td>Sampling period</td><td>0.001 s = 1 ms</td></tr>
+          <tr><td><code>a0</code></td><td>Denominator coefficient</td><td>1 + N×Ts = 1.1</td></tr>
+          <tr><td><code>a1</code></td><td>Denominator coefficient</td><td>−(1 + a0) = −2.1</td></tr>
+          <tr><td><code>a2</code></td><td>Denominator coefficient</td><td>1 (fixed)</td></tr>
+          <tr><td><code>b0</code></td><td>Numerator: current error</td><td>kp·a0 + ki·Ts·a0 + kd·N</td></tr>
+          <tr><td><code>b1</code></td><td>Numerator: e[k−1]</td><td>kp·a1 − ki·Ts − 2·kd·N</td></tr>
+          <tr><td><code>b2</code></td><td>Numerator: e[k−2]</td><td>kp + kd·N</td></tr>
+          <tr><td><code>previous_errors[0]</code></td><td>e[k−2] (oldest)</td><td>Shifted each step</td></tr>
+          <tr><td><code>previous_errors[1]</code></td><td>e[k−1] (one step ago)</td><td>Shifted each step</td></tr>
+          <tr><td><code>previous_outputs[0]</code></td><td>u[k−2]</td><td>Shifted each step</td></tr>
+          <tr><td><code>previous_outputs[1]</code></td><td>u[k−1]</td><td>Shifted each step</td></tr>
+        </table>
+
+        <div class="info-box exam mt2">
+          <strong>⚠️ Common Exam Trap — Shift Order Matters!</strong>
+          The <strong>shift must happen AFTER</strong> computing uk, and the shift must go oldest←newer (not the other way).
+          <pre class="code-block" style="margin-top:0.5rem"><code>// CORRECT ORDER:
+previous_errors[0] = previous_errors[1];   // [0] gets old [1]
+previous_errors[1] = error;                // [1] gets current</code></pre>
+          If reversed, the formula uses the wrong history values.
+        </div>
+
+        <h3 class="mt2">Why b0, b1, b2 Are Pre-Computed in update_params</h3>
+        <p class="text-muted">Computing these every call to <code>output()</code> would be wasteful since gains only change when parameters update. The pre-computation is a design optimization.</p>
+
+        <div class="accordion mt2">
+          <div class="acc-header">
+            <span class="acc-title">Full PIDController::output() with line-by-line explanation</span>
+            <span class="acc-arrow">▶</span>
+          </div>
+          <div class="acc-body">
+            <pre class="code-block"><code><span class="kw">double</span> <span class="fn">PIDController::output</span>(<span class="kw">double</span> error) {
+    <span class="cmt">// Apply the 2nd-order discrete PID difference equation</span>
+    <span class="kw">double</span> uk = (b0 / a0) * error             <span class="cmt">// proportional to current error</span>
+             + (b1 / a0) * previous_errors[1]  <span class="cmt">// effect of e[k-1]</span>
+             + (b2 / a0) * previous_errors[0]  <span class="cmt">// effect of e[k-2]</span>
+             - (a1 / a0) * previous_outputs[1] <span class="cmt">// feedback from u[k-1]</span>
+             - (a2 / a0) * previous_outputs[0]; <span class="cmt">// feedback from u[k-2]</span>
+
+    <span class="cmt">// Shift error history (oldest gets overwritten)</span>
+    previous_errors[0] = previous_errors[1];
+    previous_errors[1] = error;
+
+    <span class="cmt">// Shift output history</span>
+    previous_outputs[0] = previous_outputs[1];
+    previous_outputs[1] = uk;
+
+    <span class="cmt">// Apply output saturation (anti-windup via clamping)</span>
+    <span class="kw">if</span> (uk > clamp_max) <span class="kw">return</span> clamp_max;
+    <span class="kw">else if</span> (uk < clamp_min) <span class="kw">return</span> clamp_min;
+    <span class="kw">return</span> uk;
+}</code></pre>
+          </div>
+        </div>
+
+        <div class="accordion mt1">
+          <div class="acc-header">
+            <span class="acc-title">Full update_params() with explanation</span>
+            <span class="acc-arrow">▶</span>
+          </div>
+          <div class="acc-body">
+            <pre class="code-block"><code><span class="kw">void</span> <span class="fn">PIDController::update_params</span>(<span class="kw">double</span> kp_, <span class="kw">double</span> ki_, <span class="kw">double</span> kd_) {
+    <span class="cmt">// Store the gains</span>
+    this->kp = kp_;
+    this->ki = ki_;
+    this->kd = kd_;
+
+    <span class="cmt">// Recompute numerator coefficients (depend on gains + filter params)</span>
+    b0 = kp * a0 + ki * Ts * a0 + kd * N;    <span class="cmt">// b0: current error weight</span>
+    b1 = (kp * a1) - ki * Ts - 2 * kd * N;   <span class="cmt">// b1: e[k-1] weight</span>
+    b2 = kp + kd * N;                          <span class="cmt">// b2: e[k-2] weight</span>
+}</code></pre>
+            <div class="info-box theory" style="margin-top:0.75rem">
+              <strong>Note on a1:</strong> In the header, <code>a1 = -(1 + a0)</code>. Since a0 = 1.1, a1 = −2.1. This is the discrete pole of the filtered derivative.
+            </div>
+          </div>
+        </div>
+
+        <div class="accordion mt1">
+          <div class="acc-header">
+            <span class="acc-title">PIDController::reset() — Why it matters</span>
+            <span class="acc-arrow">▶</span>
+          </div>
+          <div class="acc-body">
+            <pre class="code-block"><code><span class="kw">void</span> <span class="fn">PIDController::reset</span>() {
+    previous_errors[0] = 0;
+    previous_errors[1] = 0;
+    previous_outputs[0] = 0;
+    previous_outputs[1] = 0;
+}</code></pre>
+            <p class="small text-muted mt1">Without reset, old error/output history from a previous simulation run would corrupt the new run. Called by <code>Simulator::reset_simulator()</code>.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="card mt2">
+        <h3>🔄 Data Flow: Error → Force</h3>
+        <div class="dataflow">
+<span class="df-var">ref_angle</span> (= M_PI_4/8 ≈ 0.393 rad)
+    <span class="df-arrow">−</span> <span class="df-var">theta[delay_index]</span>  (delayed sensor reading from ring buffer)
+    <span class="df-arrow">= </span><span class="df-var">error</span>
+
+<span class="df-var">error</span> → <span class="fn">PIDController::output(-error)</span>
+   <span class="cmt">[Note: -error because F is applied as force to correct position]</span>
+    <span class="df-arrow">= </span><span class="df-var">F</span> (force on cart, clamped to [−400, +400])
+
+<span class="df-var">F</span> → Physics equations → new <span class="df-var">theta</span>, <span class="df-var">x</span>
+        </div>
+        <div class="info-box exam mt1">
+          <strong>⚠️ Exam Trap:</strong> The simulator calls <code>m_controller->output(<strong>-error</strong>)</code> — negated! The PID sees the negated error. This is because the force direction must oppose the deviation.
+        </div>
+      </div>
+    </div>
+
+    <!-- SIMULATOR TAB -->
+    <div class="tab-pane" id="t1-simulator">
+      <div class="card">
+        <h3>🌀 The Ring Buffer — Core Data Structure</h3>
+        <p class="text-muted mb1">The simulator stores all recent theta (pendulum angle) values in a circular array of size 1000. This enables looking back in time to simulate sensor delay.</p>
+
+        <div class="dataflow">
+Array:  [  θ₀  |  θ₁  |  θ₂  |  ...  |  θᵢ  |  ... |  θ₉₉₉  ]
+                                              ↑
+                                         current index <span class="df-var">i</span>
+
+Delayed reading at:  delay_index = (i − effective_delay + 1000) % 1000
+        </div>
+
+        <table class="compare-table mt2">
+          <tr><th>Variable</th><th>Type</th><th>Meaning</th></tr>
+          <tr><td><code>theta</code></td><td><code>std::array&lt;double,1000&gt;</code></td><td>Ring buffer of pendulum angles</td></tr>
+          <tr><td><code>i</code></td><td><code>int</code></td><td>Current index (write head)</td></tr>
+          <tr><td><code>j</code></td><td><code>int</code></td><td>Next index = (i+1)%1000</td></tr>
+          <tr><td><code>delay_index</code></td><td><code>int</code></td><td>Index of delayed reading</td></tr>
+          <tr><td><code>buffer_size</code></td><td><code>const int</code></td><td>1000 (fixed)</td></tr>
+        </table>
+
+        <div class="accordion mt2">
+          <div class="acc-header">
+            <span class="acc-title">Complete delay/jitter implementation with step-by-step explanation</span>
+            <span class="acc-arrow">▶</span>
+          </div>
+          <div class="acc-body">
+            <pre class="code-block"><code><span class="cmt">// Step 1: Convert delay from microseconds → number of time steps</span>
+<span class="kw">int</span> delay_in_samples = <span class="kw">int</span>(m_params.delay / (<span class="num">1e6</span> * m_params.delta_t));
+
+<span class="cmt">// Step 2: Convert jitter from microseconds → number of time steps</span>
+<span class="kw">int</span> jitter_in_samples = <span class="kw">int</span>(m_params.jitter / (<span class="num">1e6</span> * m_params.delta_t));
+
+<span class="cmt">// Step 3: Start with base delay</span>
+<span class="kw">int</span> effective_delay = delay_in_samples;
+
+<span class="cmt">// Step 4: Add random jitter in range [−jitter, +jitter]</span>
+<span class="kw">if</span> (jitter_in_samples > <span class="num">0</span>) {
+    <span class="kw">int</span> jitter_offset = (rand() % (<span class="num">2</span> * jitter_in_samples + <span class="num">1</span>)) - jitter_in_samples;
+    effective_delay += jitter_offset;
+}
+
+<span class="cmt">// Step 5: Clamp to valid range [0, buffer_size−1]</span>
+<span class="kw">if</span> (effective_delay < <span class="num">0</span>) effective_delay = <span class="num">0</span>;
+<span class="kw">if</span> (effective_delay >= buffer_size) effective_delay = buffer_size - <span class="num">1</span>;
+
+<span class="cmt">// Step 6: Compute the actual ring buffer index (with wrap-around)</span>
+delay_index = (i - effective_delay + buffer_size) % buffer_size;</code></pre>
+            <div class="info-box theory" style="margin-top:0.75rem">
+              <strong>Unit Conversion:</strong> delay is in microseconds (µs). delta_t is in seconds. 1e6 converts seconds → microseconds: <br>
+              <code>delay [µs] / (1e6 [µs/s] × delta_t [s/step]) = delay [steps]</code>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card mt2">
+        <h3>⚙️ The Physics Simulation Step</h3>
+        <div class="accordion">
+          <div class="acc-header">
+            <span class="acc-title">State update — Euler integration for θ and x</span>
+            <span class="acc-arrow">▶</span>
+          </div>
+          <div class="acc-body">
+            <pre class="code-block"><code><span class="cmt">// Next index (circular)</span>
+j = (i + <span class="num">1</span>) % buffer_size;
+
+<span class="cmt">// Euler integration for theta (pendulum angle)</span>
+theta_dot[<span class="num">1</span>] = theta_dot[<span class="num">0</span>] + m_params.delta_t * theta_dot_dot[<span class="num">0</span>];
+theta.at(j) = theta.at(i) + m_params.delta_t * theta_dot[<span class="num">0</span>];
+
+<span class="cmt">// Angle wrap-around: keep in [−π, π]</span>
+<span class="kw">if</span> (std::abs(theta[j]) > M_PI) {
+    theta.at(j) = theta.at(j) - (theta.at(j) / std::abs(theta.at(j))) * <span class="num">2</span> * M_PI;
+}
+
+<span class="cmt">// Euler integration for x (cart position)</span>
+x_dot[<span class="num">1</span>] = x_dot[<span class="num">0</span>] + m_params.delta_t * x_dot_dot[<span class="num">0</span>];
+x[<span class="num">1</span>] = x[<span class="num">0</span>] + m_params.delta_t * x_dot[<span class="num">0</span>];</code></pre>
+          </div>
+        </div>
+
+        <div class="accordion mt1">
+          <div class="acc-header">
+            <span class="acc-title">Physics constants A, b, C, c — The system of equations</span>
+            <span class="acc-arrow">▶</span>
+          </div>
+          <div class="acc-body">
+            <pre class="code-block"><code><span class="cmt">// Pre-computed constants (from Cart struct):</span>
+<span class="cmt">// c_ml = m * len (= 0.5 × 1 = 0.5)</span>
+<span class="cmt">// B    = M + m   (= 5 + 0.5 = 5.5)</span>
+<span class="cmt">// a    = I + m*len² = m*len² + m*len² = 2*m*len² = 1.0</span>
+
+<span class="cmt">// Updated each timestep:</span>
+A = c_ml * cos(theta[j]);
+b = c_ml * cos(theta[j]);           <span class="cmt">// same as A</span>
+C = -c_ml * theta_dot[1]² * sin(theta[j]) - F;
+c = c_ml * (-g) * sin(theta[j]);
+
+<span class="cmt">// Solve 2×2 linear system for accelerations:</span>
+x_dot_dot[1] = (A*c - a*C) / (a*B - A*b);
+theta_dot_dot[1] = -(c + b*x_dot_dot[1]) / a;</code></pre>
+            <div class="info-box theory" style="margin-top:0.75rem">
+              <strong>This is the linearized Lagrangian mechanics of the inverted pendulum.</strong> You do NOT need to derive these equations — understand which variables go where and what they represent.
+            </div>
+          </div>
+        </div>
+
+        <div class="accordion mt1">
+          <div class="acc-header">
+            <span class="acc-title">State variable shift — End of each time step</span>
+            <span class="acc-arrow">▶</span>
+          </div>
+          <div class="acc-body">
+            <pre class="code-block"><code><span class="cmt">// Shift all state arrays (index [1] becomes new [0])</span>
+theta_dot[<span class="num">0</span>] = theta_dot[<span class="num">1</span>];
+theta_dot_dot[<span class="num">0</span>] = theta_dot_dot[<span class="num">1</span>];
+x_dot[<span class="num">0</span>] = x_dot[<span class="num">1</span>];
+x[<span class="num">0</span>] = x[<span class="num">1</span>];
+x_dot_dot[<span class="num">0</span>] = x_dot_dot[<span class="num">1</span>];
+
+T += m_params.delta_t;  <span class="cmt">// advance simulation time</span>
+i = j;                  <span class="cmt">// advance ring buffer index</span></code></pre>
+          </div>
+        </div>
+      </div>
+
+      <div class="card mt2">
+        <h3>🔄 reset_simulator() — Initialization</h3>
+        <pre class="code-block"><code><span class="kw">void</span> <span class="fn">Simulator::reset_simulator</span>() {
+    T = <span class="num">0</span>; F = <span class="num">0</span>;
+    theta.fill(<span class="num">0</span>);
+    theta.at(<span class="num">0</span>) = M_PI_4 / <span class="num">8</span>;  <span class="cmt">// start at small angle ≈ 0.393 rad</span>
+    theta_dot = {<span class="num">0</span>, <span class="num">0</span>};
+    theta_dot_dot = {<span class="num">0</span>, <span class="num">0</span>};
+    i = <span class="num">0</span>; error = <span class="num">0</span>;
+    x = {<span class="num">0</span>, <span class="num">0</span>}; x_dot = {<span class="num">0</span>, <span class="num">0</span>}; x_dot_dot = {<span class="num">0</span>, <span class="num">0</span>};
+    m_controller->reset();   <span class="cmt">// reset PID history too!</span>
+}</code></pre>
+        <div class="info-box exam mt1">
+          <strong>Exam insight:</strong> Why does reset fill theta with 0 but then set theta[0]? Because the ring buffer is zeroed completely, then a non-zero starting angle is placed at index 0. Without theta[0] ≠ 0, the pendulum starts perfectly upright — no error, no control action needed.
+        </div>
+      </div>
+    </div>
+
+    <!-- THEORY TAB -->
+    <div class="tab-pane" id="t1-theory">
+      <div class="card">
+        <h3>📚 Theory You Need to Understand Task 1</h3>
+
+        <div class="accordion">
+          <div class="acc-header"><span class="acc-title">1. PID Control — Proportional, Integral, Derivative</span><span class="acc-arrow">▶</span></div>
+          <div class="acc-body">
+            <p>PID continuously calculates an error = reference − measurement, then produces a corrective force:</p>
+            <div class="equation">u(t) = Kp·e(t) + Ki·∫e(t)dt + Kd·de(t)/dt</div>
+            <table class="compare-table">
+              <tr><th>Term</th><th>Gain</th><th>Effect</th><th>Problem if too high</th></tr>
+              <tr><td>Proportional</td><td>kp</td><td>Correct now</td><td>Oscillation</td></tr>
+              <tr><td>Integral</td><td>ki</td><td>Eliminate steady-state error</td><td>Windup / instability</td></tr>
+              <tr><td>Derivative</td><td>kd</td><td>Dampen changes</td><td>Amplifies noise</td></tr>
+            </table>
+          </div>
+        </div>
+
+        <div class="accordion mt1">
+          <div class="acc-header"><span class="acc-title">2. Discrete-Time PID — Why a difference equation?</span><span class="acc-arrow">▶</span></div>
+          <div class="acc-body">
+            <p>Computers can't do continuous integration. The continuous PID is converted to a discrete difference equation using the bilinear (Tustin) approximation. The result is a 2nd-order IIR filter structure:</p>
+            <div class="equation">u[k] = (b0/a0)·e[k] + (b1/a0)·e[k-1] + (b2/a0)·e[k-2] − (a1/a0)·u[k-1] − (a2/a0)·u[k-2]</div>
+            <p class="small text-muted mt1">The filter requires 2 past errors and 2 past outputs → stored in <code>previous_errors[2]</code> and <code>previous_outputs[2]</code>.</p>
+          </div>
+        </div>
+
+        <div class="accordion mt1">
+          <div class="acc-header"><span class="acc-title">3. Derivative Filter — Why N=100 and what it does</span><span class="acc-arrow">▶</span></div>
+          <div class="acc-body">
+            <p>Pure differentiation amplifies high-frequency noise. The derivative is filtered with a first-order low-pass filter with cutoff N (rad/s). N=100 means the filter passes derivative action below 100 rad/s. This is why <code>a0 = 1 + N·Ts</code>.</p>
+          </div>
+        </div>
+
+        <div class="accordion mt1">
+          <div class="acc-header"><span class="acc-title">4. Circular / Ring Buffer — How it enables delay simulation</span><span class="acc-arrow">▶</span></div>
+          <div class="acc-body">
+            <p>Instead of a fixed-size queue (which would require shifting all elements), a circular buffer uses modular index arithmetic:</p>
+            <pre class="code-block"><code><span class="cmt">// Write new value at current position</span>
+theta[i] = new_value;
+
+<span class="cmt">// Advance index (wraps at buffer_size)</span>
+i = (i + 1) % buffer_size;
+
+<span class="cmt">// Read D steps ago:</span>
+past_index = (i - D + buffer_size) % buffer_size;</code></pre>
+            <p class="small text-muted mt1">The <code>+ buffer_size</code> before <code>% buffer_size</code> prevents negative modulo results in C++.</p>
+          </div>
+        </div>
+
+        <div class="accordion mt1">
+          <div class="acc-header"><span class="acc-title">5. Delay and Jitter in Real Systems</span><span class="acc-arrow">▶</span></div>
+          <div class="acc-body">
+            <table class="compare-table">
+              <tr><th>Concept</th><th>Meaning</th><th>In Code</th></tr>
+              <tr><td>Delay</td><td>Fixed latency (µs) before reading reaches controller</td><td><code>m_params.delay</code> → converted to samples</td></tr>
+              <tr><td>Jitter</td><td>Random timing variation ±jitter µs</td><td>Random offset in [−jitter_steps, +jitter_steps]</td></tr>
+              <tr><td>effective_delay</td><td>Total samples back in buffer to look</td><td>delay_samples + random_jitter_offset</td></tr>
+            </table>
+          </div>
+        </div>
+
+        <div class="accordion mt1">
+          <div class="acc-header"><span class="acc-title">6. Output Clamping / Saturation</span><span class="acc-arrow">▶</span></div>
+          <div class="acc-body">
+            <p>Without limits, the controller could demand infinite force. Clamping limits the output to [clamp_min, clamp_max] = [−400, 400].</p>
+            <div class="info-box exam">
+              <strong>Note:</strong> This is NOT anti-windup (no back-calculation of integral). It's simple output saturation.
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- QUIZ TAB -->
+    <div class="tab-pane" id="t1-quiz">
+      <div class="quiz-container" id="quiz-t1"></div>
+    </div>
+
+    <!-- SELF CHECK TAB -->
+    <div class="tab-pane" id="t1-selfcheck">
+      <div class="card">
+        <h3>✅ Can I Do This Without Looking?</h3>
+        <p class="text-muted mb2">Check off each item honestly. These map directly to exam question types.</p>
+        <ul class="self-assess" id="sa-t1">
+          <li><div class="self-check"></div>Explain what the inverted pendulum lab is trying to achieve</li>
+          <li><div class="self-check"></div>Explain what a ring buffer is and why it enables delay simulation</li>
+          <li><div class="self-check"></div>Write the discrete PID difference equation from memory</li>
+          <li><div class="self-check"></div>Explain what b0, b1, b2 represent and how to compute them</li>
+          <li><div class="self-check"></div>Explain why previous_errors and previous_outputs need 2 elements each</li>
+          <li><div class="self-check"></div>Write the correct shift order for previous_errors[] and previous_outputs[]</li>
+          <li><div class="self-check"></div>Convert delay in µs to number of time steps (with delta_t)</li>
+          <li><div class="self-check"></div>Write the jitter offset formula: rand() % (2*jitter+1) − jitter</li>
+          <li><div class="self-check"></div>Write the ring buffer index formula: (i − effective_delay + buffer_size) % buffer_size</li>
+          <li><div class="self-check"></div>Explain why +buffer_size is needed before %</li>
+          <li><div class="self-check"></div>Explain the angle wrap-around condition and write the formula</li>
+          <li><div class="self-check"></div>Explain why the simulator calls output(−error) not output(error)</li>
+          <li><div class="self-check"></div>Name all state variables and their units</li>
+          <li><div class="self-check"></div>Explain what reset_simulator() must do and why</li>
+          <li><div class="self-check"></div>Explain what happens if effective_delay exceeds buffer_size</li>
+        </ul>
+      </div>
+    </div>
+  </div><!-- end tabs -->
+</div><!-- end task-page -->
+
+<footer>
+  <p>ES Lab Exam Prep · University of Siegen · Built from your submitted code</p>
+</footer>
+
+<script src="assets/app.js"></script>
+<script src="assets/questions_t1.js"></script>
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    if (typeof QUESTIONS_T1 !== 'undefined') {
+      window.quizEngines['quiz_t1'] = new QuizEngine(QUESTIONS_T1, 'quiz-t1', 'quiz_t1');
+    }
+    initSelfAssess('t1');
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Flashcards | ES Lab Exam Prep</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<nav class="navbar">
+  <div class="nav-brand">⚙️ ES Lab Exam Prep</div>
+  <ul class="nav-links">
+    <li><a href="index.html">Home</a></li>
+    <li><a href="task1.html">Task 1 — PID</a></li>
+    <li><a href="task2.html">Task 2 — Scheduling</a></li>
+    <li><a href="task3.html">Task 3 — Distributed</a></li>
+    <li><a href="flashcards.html" class="active">Flashcards</a></li>
+    <li><a href="exam.html">Exam Mode</a></li>
+    <li><a href="revision.html">Master Revision</a></li>
+  </ul>
+  <button class="hamburger" onclick="toggleNav()">☰</button>
+</nav>
+
+<div class="task-page">
+  <div class="task-header">
+    <h1>🃏 Flashcards</h1>
+    <p class="text-muted">Click a card to flip it. 60+ cards covering all three labs. Use shuffle to randomize.</p>
+  </div>
+
+  <div class="tabs">
+    <div class="tab-bar">
+      <button class="tab-btn active" data-tab="fc-all">All Cards</button>
+      <button class="tab-btn" data-tab="fc-t1">Task 1 — PID</button>
+      <button class="tab-btn" data-tab="fc-t2">Task 2 — Scheduling</button>
+      <button class="tab-btn" data-tab="fc-t3">Task 3 — Fan</button>
+    </div>
+
+    <div class="tab-pane active" id="fc-all">
+      <div id="fc-container-all"></div>
+    </div>
+    <div class="tab-pane" id="fc-t1">
+      <div id="fc-container-t1"></div>
+    </div>
+    <div class="tab-pane" id="fc-t2">
+      <div id="fc-container-t2"></div>
+    </div>
+    <div class="tab-pane" id="fc-t3">
+      <div id="fc-container-t3"></div>
+    </div>
+  </div>
+</div>
+
+<footer><p>ES Lab Exam Prep · University of Siegen</p></footer>
+
+<script src="assets/app.js"></script>
+<script>
+const FLASHCARDS_ALL = [
+  // TASK 1
+  { tag: 'T1 — PID', front: 'What is the discrete PID output formula in controller.cpp?', back: 'uk = (b0/a0)·e[k] + (b1/a0)·e[k-1] + (b2/a0)·e[k-2] − (a1/a0)·u[k-1] − (a2/a0)·u[k-2]' },
+  { tag: 'T1 — PID', front: 'What are N and Ts in the PIDController?', back: 'N = 100 (derivative filter coefficient), Ts = 0.001 s (sampling period). Used to compute a0 = 1+N·Ts = 1.1' },
+  { tag: 'T1 — PID', front: 'How is b0 computed in update_params?', back: 'b0 = kp·a0 + ki·Ts·a0 + kd·N\n(a0=1.1, Ts=0.001, N=100)' },
+  { tag: 'T1 — PID', front: 'How is b1 computed in update_params?', back: 'b1 = (kp·a1) − ki·Ts − 2·kd·N\n(a1=−2.1)' },
+  { tag: 'T1 — PID', front: 'How is b2 computed in update_params?', back: 'b2 = kp + kd·N' },
+  { tag: 'T1 — PID', front: 'What is the correct shift order for previous_errors?', back: 'previous_errors[0] = previous_errors[1];  // oldest gets old [1]\nprevious_errors[1] = error;               // [1] gets current\n(Must happen AFTER computing uk!)' },
+  { tag: 'T1 — PID', front: 'What are the default clamp values for the PID?', back: 'clamp_max = 400, clamp_min = −400 (declared in controller.h). These limit the force F on the cart.' },
+  { tag: 'T1 — PID', front: 'What does PIDController::reset() do?', back: 'Sets previous_errors[0]=previous_errors[1]=previous_outputs[0]=previous_outputs[1]=0. Clears all history so the next run starts fresh.' },
+  { tag: 'T1 — Ring Buffer', front: 'What is the ring buffer in the simulator, and why?', back: 'theta = std::array<double,1000>. Stores 1000 past angle values. Enables simulating sensor delay by looking back N steps in history.' },
+  { tag: 'T1 — Ring Buffer', front: 'How is the next ring buffer index j computed?', back: 'j = (i + 1) % buffer_size;\n(buffer_size = 1000)' },
+  { tag: 'T1 — Ring Buffer', front: 'What is the delay_index formula?', back: 'delay_index = (i − effective_delay + buffer_size) % buffer_size\n(+buffer_size prevents negative modulo in C++)' },
+  { tag: 'T1 — Delay', front: 'How do you convert delay in µs to number of time steps?', back: 'delay_samples = int(delay_µs / (1e6 × delta_t_s))\ne.g., 4000µs / (1e6 × 0.0002s) = 20 steps' },
+  { tag: 'T1 — Delay', front: 'How is random jitter generated in the range [−j, +j]?', back: 'int offset = (rand() % (2 * jitter_samples + 1)) − jitter_samples;\neffective_delay += offset;' },
+  { tag: 'T1 — Delay', front: 'What clamping is applied to effective_delay?', back: 'if (eff < 0) eff = 0;\nif (eff >= buffer_size) eff = buffer_size − 1;\n(Prevents out-of-bounds array access)' },
+  { tag: 'T1 — Physics', front: 'What is the Euler integration for theta[j]?', back: 'theta_dot[1] = theta_dot[0] + delta_t * theta_dot_dot[0];\ntheta[j] = theta[i] + delta_t * theta_dot[0];' },
+  { tag: 'T1 — Physics', front: 'How is angle wrap-around handled?', back: 'if (|theta[j]| > π): theta[j] -= (theta[j]/|theta[j]|) * 2π\n(Subtracts 2π in the sign direction of theta)' },
+  { tag: 'T1 — Physics', front: 'Why does the simulator call output(−error) not output(error)?', back: 'Force F must oppose the deviation. error = ref − theta. Negating ensures the PID force pushes in the physically correct direction.' },
+  { tag: 'T1 — Physics', front: 'What is the initial pendulum angle after reset?', back: 'theta[0] = M_PI_4 / 8 ≈ 0.098 rad. Non-zero so the controller has something to correct.' },
+  // TASK 2
+  { tag: 'T2 — LDF', front: 'What is Lawler\'s algorithm?', back: 'Build schedule backward: repeatedly pick task with no successors (out_degree=0) and latest deadline. Remove it. After loop, reverse to get forward order.' },
+  { tag: 'T2 — LDF', front: 'Why does get_ldf_sequence use G_copy = G.copy()?', back: 'The algorithm removes nodes (G_copy.remove_node(task)). Copying prevents destroying the original graph needed later for predecessor checks, deadlines, etc.' },
+  { tag: 'T2 — LDF', front: 'In LDF single node, how do dropped tasks block successors?', back: 'Dropped tasks are NOT added to end_times. Successor check: if any(p not in end_times for p in G.predecessors(task)): continue → cascades to all successors.' },
+  { tag: 'T2 — EDF', front: 'What is the EDF ready_tasks sort key?', back: 'ready_tasks.sort(key=lambda x: (G.nodes[x][\'deadline\'], x))\nSmallest deadline first (ascending). Ties broken by smallest task ID.' },
+  { tag: 'T2 — EDF', front: 'How are successors unlocked in EDF?', back: 'for succ in G.successors(task): in_degree[succ] -= 1; if in_degree[succ] == 0: ready_tasks.append(succ)' },
+  { tag: 'T2 — EDF', front: 'How does EDF handle a missed deadline?', back: 'missed_deadlines.append(task); continue. No successor unlock → in_degree never reaches 0 → successors are never added to ready_tasks.' },
+  { tag: 'T2 — LL', front: 'What is laxity, and what is the sort key for LL?', back: 'Laxity = deadline − WCET (static). Sort key: key=lambda x: (G.nodes[x][\'deadline\'] − G.nodes[x][\'wcet\'], x). Smallest laxity → most urgent → first.' },
+  { tag: 'T2 — Multi', front: 'What does node_free_times represent in LDF multinode?', back: 'Dict {node_id: time_when_free}. Updated after each assignment: node_free_times[best_node] = end_time. Initialized to {node:0 for all nodes}.' },
+  { tag: 'T2 — Multi', front: 'How is best_node selected in LDF multinode?', back: 'For each node: start = max(pred_end, node_free_times[node]). Pick node with smallest start. Tie: pick node with smallest node_free_times (idle longest).' },
+  { tag: 'T2 — Multi', front: 'What does running_tasks contain and how is time advanced?', back: 'List of (end_time, task, node). Sort → current_time = running_tasks[0][0]. finished = all with t[0]==current_time. Release nodes, unlock successors.' },
+  { tag: 'T2 — General', front: 'What does build_graph() return?', back: 'nx.DiGraph where nodes have wcet and deadline attributes, edges represent messages (sender→receiver = task dependency).' },
+  { tag: 'T2 — General', front: 'What is pred_end and why +[0] in the max()?', back: 'pred_end = max([end_times[p] for p in G.predecessors(task)] + [0]). [0] prevents max() from failing on empty list when task has no predecessors.' },
+  { tag: 'T2 — General', front: 'What is the return format of all 5 scheduling functions?', back: '{"schedule": [...], "missed_deadlines": [...], "name": "LDF Single-node"}' },
+  // TASK 3
+  { tag: 'T3 — Control', front: 'What does ControlService::run() do?', back: '1. receiveError() via queue, 2. output(error) via PID, 3. sendPWM(output) via queue. Reports input+output to server.' },
+  { tag: 'T3 — Control', front: 'What ports does receiveError use?', back: 'task_id="fan_service", port="angle_sample", queue="receiver_sample", timeout_s=0.5' },
+  { tag: 'T3 — Control', front: 'What ports does sendPWM use?', back: 'queue="sender_sample", sender_port="pwm_cmd". Message: type="Request", pwm_value=value.' },
+  { tag: 'T3 — Control', front: 'What are UMAX and UMIN in ControlService?', back: 'UMAX=1000, UMIN=0. Fan PWM range is 0-1000. Can\'t run backward (unlike Task 1 with ±400).' },
+  { tag: 'T3 — Fan', front: 'What does FanService::run() do?', back: '1. readFlapAngle() = fan.get_fan_raw_angle().second, 2. error=target−current, 3. sendAngle(error), 4. receivePWM(), 5. fan.set_fan_PWM((int)pwm).' },
+  { tag: 'T3 — Fan', front: 'What ports does receivePWM use?', back: 'task_id="control_service", port="pwm_cmd". Reads msg["data"]["pwm_value"].' },
+  { tag: 'T3 — Fan', front: 'What ports does sendAngle use?', back: 'sender_port="angle_sample". Message: type="Request", angle=value.' },
+  { tag: 'T3 — Fan', front: 'How is FanService::reset() implemented?', back: 'target_angle = 0; fan.set_fan_PWM(0); Stops the fan and clears the setpoint.' },
+  { tag: 'T3 — PID', front: 'What are the ke/ku coefficients?', back: 'ke0=b0/a0, ke1=b1/a0, ke2=b2/a0, ku1=a1/a0, ku2=a2/a0. Pre-computed in update_params to avoid repeated division in output().' },
+  { tag: 'T3 — PID', front: 'Task 3 output() variable shift order?', back: 'e2=e1; e1=e0; e0=error; u2=u1; u1=u0; (then) u0 = e0*ke0+e1*ke1+e2*ke2−u1*ku1−u2*ku2;' },
+  { tag: 'T3 — Comm', front: 'What are the two communication classes in communication.h?', back: 'com_socket_zmq (raw ZMQ socket, direct send/recv). com_socket_queue (middleware via two sockets, JSON validation, queue abstraction).' },
+  { tag: 'T3 — Comm', front: 'Why is timeout_s needed in receive context?', back: 'Prevents deadlock. If the sender (other RPi) is slow or down, the control loop continues with 0.0 error instead of blocking forever.' },
+  { tag: 'T3 — System', front: 'What message goes from fan_service to control_service?', back: 'FAN_0_ANGLE_SAMPLE: fan_service (sender_port="angle_sample") → control_service (receiver_port="angle_sample")' },
+  { tag: 'T3 — System', front: 'What message goes from control_service to fan_service?', back: 'CONTROL_0_PWM_CMD: control_service (sender_port="pwm_cmd") → fan_service (receiver_port="pwm_cmd")' },
+];
+
+const FLASHCARDS_T1 = FLASHCARDS_ALL.filter(c => c.tag.startsWith('T1'));
+const FLASHCARDS_T2 = FLASHCARDS_ALL.filter(c => c.tag.startsWith('T2'));
+const FLASHCARDS_T3 = FLASHCARDS_ALL.filter(c => c.tag.startsWith('T3'));
+
+document.addEventListener('DOMContentLoaded', () => {
+  const engines = {
+    'all': new FlashcardEngine(FLASHCARDS_ALL, 'fc-container-all'),
+    't1': new FlashcardEngine(FLASHCARDS_T1, 'fc-container-t1'),
+    't2': new FlashcardEngine(FLASHCARDS_T2, 'fc-container-t2'),
+    't3': new FlashcardEngine(FLASHCARDS_T3, 'fc-container-t3'),
+  };
+  // Expose engines for tab switching
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const tabId = btn.dataset.tab;
+      const key = tabId.replace('fc-','');
+      if (engines[key]) {
+        window.fcEngine = engines[key];
+      }
+    });
+  });
+  window.fcEngine = engines['all'];
+});
+</script>
+</body>
+</html>

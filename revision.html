@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Master Revision | ES Lab Exam Prep</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<nav class="navbar">
+  <div class="nav-brand">⚙️ ES Lab Exam Prep</div>
+  <ul class="nav-links">
+    <li><a href="index.html">Home</a></li>
+    <li><a href="task1.html">Task 1 — PID</a></li>
+    <li><a href="task2.html">Task 2 — Scheduling</a></li>
+    <li><a href="task3.html">Task 3 — Distributed</a></li>
+    <li><a href="flashcards.html">Flashcards</a></li>
+    <li><a href="exam.html">Exam Mode</a></li>
+    <li><a href="revision.html" class="active">Master Revision</a></li>
+  </ul>
+  <button class="hamburger" onclick="toggleNav()">☰</button>
+</nav>
+
+<div class="task-page">
+  <div class="task-header">
+    <h1>⚡ Master Revision</h1>
+    <p class="text-muted">10-minute review of the most important formulas, patterns, and exam-critical code. Read this right before your exam.</p>
+  </div>
+
+  <div class="card" style="border-color:var(--t1)">
+    <h2 style="color:var(--t1)">📌 Task 1 — PID + Ring Buffer (C++)</h2>
+
+    <div class="card-grid">
+      <div class="revision-card">
+        <h4>Discrete PID Formula</h4>
+        <pre class="code-block"><code>// In output(error):
+double uk = (b0/a0)*error
+         + (b1/a0)*previous_errors[1]   // e[k-1]
+         + (b2/a0)*previous_errors[0]   // e[k-2]
+         - (a1/a0)*previous_outputs[1]  // u[k-1]
+         - (a2/a0)*previous_outputs[0]; // u[k-2]
+
+// Shift AFTER computing uk:
+previous_errors[0] = previous_errors[1];
+previous_errors[1] = error;
+previous_outputs[0] = previous_outputs[1];
+previous_outputs[1] = uk;</code></pre>
+      </div>
+
+      <div class="revision-card">
+        <h4>PID Coefficients (update_params)</h4>
+        <pre class="code-block"><code>// Constants: N=100, Ts=0.001
+// a0 = 1 + N*Ts = 1.1
+// a1 = -(1 + a0) = -2.1
+// a2 = 1
+
+b0 = kp*a0 + ki*Ts*a0 + kd*N;
+b1 = (kp*a1) - ki*Ts - 2*kd*N;
+b2 = kp + kd*N;</code></pre>
+      </div>
+
+      <div class="revision-card">
+        <h4>Delay + Jitter → Ring Buffer Index</h4>
+        <pre class="code-block"><code>// Convert µs → samples
+int d = int(delay / (1e6 * delta_t));
+int j = int(jitter / (1e6 * delta_t));
+
+// Random jitter in [-j, +j]
+int offset = (rand() % (2*j+1)) - j;
+int eff = d + offset;
+
+// Clamp
+if (eff < 0) eff = 0;
+if (eff >= buffer_size) eff = buffer_size-1;
+
+// Ring buffer lookup
+delay_index = (i - eff + buffer_size) % buffer_size;</code></pre>
+      </div>
+
+      <div class="revision-card">
+        <h4>Angle Wrap + Error + Force</h4>
+        <pre class="code-block"><code>// Wrap theta to [-π, π]
+if (abs(theta[j]) > M_PI)
+    theta[j] -= (theta[j]/abs(theta[j]))*2*M_PI;
+
+// Error and force
+error = m_params.ref_angle - theta.at(delay_index);
+F = m_controller->output(-error); // Note: NEGATED!</code></pre>
+      </div>
+    </div>
+
+    <div class="info-box exam mt1">
+      <strong>🎯 Exam Focus T1:</strong> Ring buffer formula (+buffer_size), jitter range formula, shift order, b0/b1/b2 computation, why −error is passed to output().
+    </div>
+  </div>
+
+  <div class="card mt2" style="border-color:var(--t2)">
+    <h2 style="color:var(--t2)">📌 Task 2 — Scheduling Algorithms (Python)</h2>
+
+    <div class="card-grid">
+      <div class="revision-card">
+        <h4>LDF — Lawler's Algorithm</h4>
+        <pre class="code-block"><code># 1. get_ldf_sequence(G): Build BACKWARD
+while nodes remain:
+    # Pick no-successor (out_degree=0) with MAX deadline
+    task = max(available, key=lambda n:
+               (G.nodes[n]['deadline'], n))
+    seq.append(task)
+    G_copy.remove_node(task)
+seq.reverse()  # ← Critical!
+
+# 2. Execute in order, drop if predecessor missed:
+if any(p not in end_times for p in G.predecessors(t)):
+    continue  # cascade drop</code></pre>
+      </div>
+
+      <div class="revision-card">
+        <h4>EDF — Dynamic Queue</h4>
+        <pre class="code-block"><code># Sort by EARLIEST deadline:
+ready_tasks.sort(key=lambda x: (G.nodes[x]['deadline'], x))
+task = ready_tasks.pop(0)
+
+# On success → unlock successors:
+for succ in G.successors(task):
+    in_degree[succ] -= 1
+    if in_degree[succ] == 0:
+        ready_tasks.append(succ)
+
+# On miss: continue (no unlock → cascade)</code></pre>
+      </div>
+
+      <div class="revision-card">
+        <h4>LL — Least Laxity Sort Key</h4>
+        <pre class="code-block"><code># Sort by smallest laxity first:
+ready_tasks.sort(key=lambda x:
+    (G.nodes[x]['deadline'] - G.nodes[x]['wcet'], x))
+
+# Multi-node: pop available node, assign task
+# Return node on miss:
+available_nodes.insert(0, node_id); available_nodes.sort()</code></pre>
+      </div>
+
+      <div class="revision-card">
+        <h4>Multi-node Time Advance</h4>
+        <pre class="code-block"><code># running_tasks = [(end_time, task, node)]
+running_tasks.sort(key=lambda x: (x[0], x[1]))
+current_time = running_tasks[0][0]
+
+finished = [t for t in running_tasks if t[0] == current_time]
+running_tasks = [t for t in running_tasks if t[0] > current_time]
+
+for t_end, t_task, t_node in finished:
+    available_nodes.append(t_node)
+    available_nodes.sort()
+    for succ in G.successors(t_task):
+        in_degree[succ] -= 1
+        if in_degree[succ] == 0:
+            ready_tasks.append(succ)</code></pre>
+      </div>
+    </div>
+
+    <div class="info-box exam mt1">
+      <strong>🎯 Exam Focus T2:</strong> Lawler's backward build + reverse, out_degree=0 selection, EDF in_degree pattern, laxity = deadline−WCET, get_compute_nodes filter, return {schedule, missed_deadlines, name}.
+    </div>
+  </div>
+
+  <div class="card mt2" style="border-color:var(--t3)">
+    <h2 style="color:var(--t3)">📌 Task 3 — Distributed Fan Control (C++)</h2>
+
+    <div class="card-grid">
+      <div class="revision-card">
+        <h4>ControlService::run() + output()</h4>
+        <pre class="code-block"><code>void run() {
+    double error = receiveError();
+    report_input_to_server(error);
+    double output = this->output(error); // NOT negated!
+    sendPWM(output);
+    report_output_to_server(output);
+}
+
+double output(double error) {
+    e2=e1; e1=e0; e0=error;
+    u2=u1; u1=u0;
+    u0 = e0*ke0 + e1*ke1 + e2*ke2
+       - u1*ku1 - u2*ku2;
+    if (u0>UMAX) u0=UMAX;
+    else if (u0<UMIN) u0=UMIN;
+    return u0;
+}</code></pre>
+      </div>
+
+      <div class="revision-card">
+        <h4>receiveError() — key values</h4>
+        <pre class="code-block"><code>ctx.task_id = "fan_service";
+ctx.port = "angle_sample";
+ctx.queue = "receiver_sample";
+ctx.timeout_s = 0.5;
+
+nlohmann::json msg = socket_queue.receive(ctx);
+if (msg.is_null()) return 0.0;
+if (!msg.contains("data")) return 0.0;
+return msg["data"]["angle"];</code></pre>
+      </div>
+
+      <div class="revision-card">
+        <h4>FanService::run() + helpers</h4>
+        <pre class="code-block"><code>void run() {
+    double angle = readFlapAngle();       // fan.get_fan_raw_angle().second
+    double error = target_angle - angle;  // error = target - actual
+    sendAngle(error);                     // port: "angle_sample"
+    double pwm = receivePWM();            // task_id: "control_service"
+    writeFanPWM(pwm);                     // fan.set_fan_PWM((int)pwm)
+}</code></pre>
+      </div>
+
+      <div class="revision-card">
+        <h4>update_params() — ke/ku coefficients</h4>
+        <pre class="code-block"><code>b0 = kp*a0 + ki*Ts*a0 + kd*N;
+b1 = (kp*a1) - ki*Ts - 2*kd*N;
+b2 = kp + kd*N;
+
+ke0=b0/a0; ke1=b1/a0; ke2=b2/a0;
+ku1=a1/a0; ku2=a2/a0;
+// N=100, Ts=0.001, UMAX=1000, UMIN=0</code></pre>
+      </div>
+    </div>
+
+    <div class="info-box exam mt1">
+      <strong>🎯 Exam Focus T3:</strong> Port matching (sender_port ↔ task_id+port), timeout handling (return 0.0), error=target−current, UMIN=0 (fan can't reverse), ke/ku pre-computation pattern.
+    </div>
+  </div>
+
+  <div class="card mt2" style="border-color:var(--accent2)">
+    <h2>🔑 Critical Patterns That Appear Across All Tasks</h2>
+    <div class="card-grid">
+      <div class="revision-card">
+        <h4>Discrete PID Difference Equation</h4>
+        <p class="small text-muted">Same formula in Task 1 (arrays notation) and Task 3 (e0/e1/e2 notation). Key: 2 past errors, 2 past outputs, divide by a0.</p>
+      </div>
+      <div class="revision-card">
+        <h4>Ring/Circular Buffer Pattern</h4>
+        <p class="small text-muted">Task 1: index = (i - delay + N) % N. Always +N before % to handle negative values in C++.</p>
+      </div>
+      <div class="revision-card">
+        <h4>History Shift Order</h4>
+        <p class="small text-muted">Always: oldest ← newer ← newest. Never reverse this. Apply AFTER computing current output.</p>
+      </div>
+      <div class="revision-card">
+        <h4>Deadline Check</h4>
+        <p class="small text-muted">Task 2: if end_time > deadline → miss. Strict greater-than. end_time = start + WCET.</p>
+      </div>
+      <div class="revision-card">
+        <h4>Cascade on Miss (T2)</h4>
+        <p class="small text-muted">LDF: not in end_times. EDF: in_degree never reaches 0. Same practical effect.</p>
+      </div>
+      <div class="revision-card">
+        <h4>µs → Samples (T1)</h4>
+        <p class="small text-muted">samples = µs / (1e6 × delta_t_s). 1e6 converts s to µs.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <p>ES Lab Exam Prep · University of Siegen · Built from your submitted code</p>
+</footer>
+<script src="assets/app.js"></script>
+</body>
+</html>

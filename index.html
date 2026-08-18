@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ES Lab Exam Prep — University of Siegen</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<nav class="navbar">
+  <div class="nav-brand">⚙️ ES Lab Exam Prep</div>
+  <ul class="nav-links">
+    <li><a href="index.html" class="active">Home</a></li>
+    <li><a href="task1.html">Task 1 — PID</a></li>
+    <li><a href="task2.html">Task 2 — Scheduling</a></li>
+    <li><a href="task3.html">Task 3 — Distributed</a></li>
+    <li><a href="flashcards.html">Flashcards</a></li>
+    <li><a href="exam.html">Exam Mode</a></li>
+    <li><a href="revision.html">Master Revision</a></li>
+  </ul>
+  <button class="hamburger" onclick="toggleNav()">☰</button>
+</nav>
+
+<main class="home-page">
+  <section class="hero">
+    <div class="hero-content">
+      <h1>Embedded Systems Lab<br><span class="accent">Exam Preparation</span></h1>
+      <p class="hero-sub">University of Siegen · Built from your actual submitted code · 90+ exam questions</p>
+      <div class="hero-actions">
+        <a href="task1.html" class="btn btn-primary">Start Studying →</a>
+        <a href="exam.html" class="btn btn-secondary">Take Exam Mode</a>
+        <a href="revision.html" class="btn btn-outline">10-min Revision</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="study-strategy card-section">
+    <h2>📋 How to Use This Website</h2>
+    <div class="strategy-grid">
+      <div class="strategy-card">
+        <div class="strategy-icon">⏱️ 10 min</div>
+        <h3>Quick Overview</h3>
+        <p>Go to <a href="revision.html">Master Revision</a> for the fastest summary of all three labs, key equations, and patterns.</p>
+      </div>
+      <div class="strategy-card">
+        <div class="strategy-icon">📚 30 min</div>
+        <h3>Concept Review</h3>
+        <p>Read each Task page in order. Use the accordions to expand deep explanations. Focus on the code walkthrough sections.</p>
+      </div>
+      <div class="strategy-card">
+        <div class="strategy-icon">🧠 1–2 hrs</div>
+        <h3>Serious Prep</h3>
+        <p>Work through the quiz for each task. Then run Exam Mode to test yourself under pressure. Review wrong answers carefully.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="lab-overview card-section">
+    <h2>🔬 The Three Labs</h2>
+    <div class="lab-cards">
+
+      <div class="lab-card" onclick="location.href='task1.html'">
+        <div class="lab-badge t1">Task 1</div>
+        <h3>Inverted Pendulum — PID Simulator</h3>
+        <p class="lang-badge">C++</p>
+        <p>Implement a discrete-time PID controller and a physics-based pendulum simulator with a ring buffer for delay and jitter.</p>
+        <ul class="lab-highlights">
+          <li>Discrete PID: b0/a0 difference equation</li>
+          <li>Ring buffer circular indexing</li>
+          <li>Delay + jitter in time steps</li>
+          <li>Angle wrap-around handling</li>
+          <li>Pendulum equations of motion</li>
+        </ul>
+        <div class="lab-stats">
+          <span>5 files</span>
+          <span>30+ questions</span>
+          <span>⭐⭐⭐ Hard</span>
+        </div>
+        <a href="task1.html" class="btn btn-primary" style="margin-top:1rem">Study Task 1 →</a>
+      </div>
+
+      <div class="lab-card" onclick="location.href='task2.html'">
+        <div class="lab-badge t2">Task 2</div>
+        <h3>Real-Time Scheduling Algorithms</h3>
+        <p class="lang-badge">Python</p>
+        <p>Implement LDF, EDF, and LL scheduling for single-node and multi-node distributed systems using directed task graphs.</p>
+        <ul class="lab-highlights">
+          <li>LDF: Lawler's backward algorithm</li>
+          <li>EDF: Dynamic deadline-sorted queue</li>
+          <li>LL: Laxity = deadline − WCET</li>
+          <li>Dependency propagation on missed deadlines</li>
+          <li>Multi-core node assignment</li>
+        </ul>
+        <div class="lab-stats">
+          <span>2 files</span>
+          <span>30+ questions</span>
+          <span>⭐⭐⭐ Hard</span>
+        </div>
+        <a href="task2.html" class="btn btn-primary" style="margin-top:1rem">Study Task 2 →</a>
+      </div>
+
+      <div class="lab-card" onclick="location.href='task3.html'">
+        <div class="lab-badge t3">Task 3</div>
+        <h3>Distributed Fan Control System</h3>
+        <p class="lang-badge">C++</p>
+        <p>Implement distributed services (FanService + ControlService) communicating via ZMQ message queues on separate Raspberry Pis.</p>
+        <ul class="lab-highlights">
+          <li>Discrete PID (same formula as Task 1)</li>
+          <li>ZMQ message queue send/receive</li>
+          <li>Fan angle error computation</li>
+          <li>Two independent control loops (rpi2/3 and rpi4/5)</li>
+          <li>JSON message format</li>
+        </ul>
+        <div class="lab-stats">
+          <span>8 files</span>
+          <span>30+ questions</span>
+          <span>⭐⭐⭐ Hard</span>
+        </div>
+        <a href="task3.html" class="btn btn-primary" style="margin-top:1rem">Study Task 3 →</a>
+      </div>
+
+    </div>
+  </section>
+
+  <section class="exam-philosophy card-section">
+    <h2>🎯 Professor's Exam Philosophy</h2>
+    <div class="philosophy-content">
+      <div class="example-question">
+        <h3>Previous Year Question (Example)</h3>
+        <pre class="code-block"><code>int jitter = 10;
+int buffer_size = 500;
+int measured_values_array[500];
+
+delay_index = current_index - floor((min_delay + ____) / (delta_t));
+
+if (________________) {
+    delay_index += ____;
+}
+
+error = reference - _____;</code></pre>
+      </div>
+      <div class="philosophy-analysis">
+        <h3>What This Tells Us</h3>
+        <div class="insight">
+          <span class="insight-icon">🔍</span>
+          <div>
+            <strong>He removes mathematically meaningful expressions</strong> — not random words. The blanks require understanding <em>why</em> the formula exists.
+          </div>
+        </div>
+        <div class="insight">
+          <span class="insight-icon">🔄</span>
+          <div>
+            <strong>He tests boundary/wrap-around conditions</strong> — the <code>if</code> block tests understanding of circular buffer wrap-around.
+          </div>
+        </div>
+        <div class="insight">
+          <span class="insight-icon">📐</span>
+          <div>
+            <strong>He tests unit conversions</strong> — converting microseconds to time steps via <code>delta_t</code> requires knowing units.
+          </div>
+        </div>
+        <div class="insight">
+          <span class="insight-icon">🧩</span>
+          <div>
+            <strong>He expects reconstruction, not memorization</strong> — you must understand the algorithm well enough to fill blanks from reasoning.
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="progress-section card-section">
+    <h2>📊 Your Progress</h2>
+    <div class="progress-grid" id="progress-overview">
+      <div class="prog-item">
+        <span>Task 1 Quiz</span>
+        <div class="prog-bar"><div class="prog-fill" id="p1-fill" style="width:0%"></div></div>
+        <span id="p1-score">0 / 30</span>
+      </div>
+      <div class="prog-item">
+        <span>Task 2 Quiz</span>
+        <div class="prog-bar"><div class="prog-fill t2" id="p2-fill" style="width:0%"></div></div>
+        <span id="p2-score">0 / 30</span>
+      </div>
+      <div class="prog-item">
+        <span>Task 3 Quiz</span>
+        <div class="prog-bar"><div class="prog-fill t3" id="p3-fill" style="width:0%"></div></div>
+        <span id="p3-score">0 / 30</span>
+      </div>
+      <div class="prog-item">
+        <span>Master Exam</span>
+        <div class="prog-bar"><div class="prog-fill exam" id="pe-fill" style="width:0%"></div></div>
+        <span id="pe-score">Not taken</span>
+      </div>
+    </div>
+    <button class="btn btn-outline" onclick="resetProgress()">Reset Progress</button>
+  </section>
+
+</main>
+
+<footer>
+  <p>Built from your actual submitted Embedded Systems Lab code — University of Siegen</p>
+</footer>
+
+<script src="assets/app.js"></script>
+<script>
+  // Load progress
+  function loadProgress() {
+    const p1 = JSON.parse(localStorage.getItem('quiz_t1') || '{"score":0,"total":30}');
+    const p2 = JSON.parse(localStorage.getItem('quiz_t2') || '{"score":0,"total":30}');
+    const p3 = JSON.parse(localStorage.getItem('quiz_t3') || '{"score":0,"total":30}');
+    const pe = JSON.parse(localStorage.getItem('quiz_exam') || '{"score":null,"total":30}');
+    document.getElementById('p1-fill').style.width = (p1.score/p1.total*100)+'%';
+    document.getElementById('p2-fill').style.width = (p2.score/p2.total*100)+'%';
+    document.getElementById('p3-fill').style.width = (p3.score/p3.total*100)+'%';
+    document.getElementById('p1-score').textContent = p1.score + ' / ' + p1.total;
+    document.getElementById('p2-score').textContent = p2.score + ' / ' + p2.total;
+    document.getElementById('p3-score').textContent = p3.score + ' / ' + p3.total;
+    if(pe.score !== null) {
+      document.getElementById('pe-fill').style.width = (pe.score/pe.total*100)+'%';
+      document.getElementById('pe-score').textContent = pe.score + ' / ' + pe.total;
+    }
+  }
+  function resetProgress() {
+    if(confirm('Reset all quiz scores?')) {
+      localStorage.removeItem('quiz_t1');
+      localStorage.removeItem('quiz_t2');
+      localStorage.removeItem('quiz_t3');
+      localStorage.removeItem('quiz_exam');
+      loadProgress();
+    }
+  }
+  loadProgress();
+</script>
+</body>
+</html>
