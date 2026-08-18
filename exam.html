@@ -6,23 +6,27 @@
 <title>Exam Mode | ES Lab Exam Prep</title>
 <link rel="stylesheet" href="assets/style.css">
 <style>
-.exam-setup { max-width: 600px; margin: 2rem auto; text-align: center; }
-.exam-setup h2 { margin-bottom: 1rem; }
-.filter-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin: 1.5rem 0; }
+.exam-setup { max-width: 650px; margin: 1.5rem auto; text-align: center; }
+.exam-setup h2 { margin: 1.5rem 0 0.8rem; font-size: 1.2rem; }
+.filter-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.85rem; margin: 1.2rem 0; }
 .filter-btn {
-  padding: 1rem; border-radius: 10px; border: 2px solid var(--border);
+  padding: 1rem 0.5rem; border-radius: 10px; border: 2px solid var(--border);
   background: var(--card); cursor: pointer; transition: all 0.2s;
-  font-size: 0.9rem; color: var(--text);
+  font-size: 0.88rem; color: var(--text); display: flex; flex-direction: column; align-items: center; justify-content: center;
 }
-.filter-btn.selected { border-color: var(--accent); background: rgba(79,156,249,0.1); }
-.filter-btn.selected.t1 { border-color: var(--t1); background: rgba(59,130,246,0.1); }
-.filter-btn.selected.t2 { border-color: var(--t2); background: rgba(16,185,129,0.1); }
-.filter-btn.selected.t3 { border-color: var(--t3); background: rgba(245,158,11,0.1); }
-.timer-display { font-size: 3rem; font-weight: 800; text-align: center; color: var(--accent); margin: 1rem 0; transition: color 0.3s; }
-.timer-display.urgent { color: var(--danger); }
-.score-display { text-align: center; padding: 2rem; background: var(--card); border-radius: var(--radius); }
-.score-big { font-size: 4rem; font-weight: 800; color: var(--accent); }
-.score-grade { font-size: 1.5rem; font-weight: 700; margin: 0.5rem 0; }
+.filter-btn.selected { border-color: var(--accent); background: rgba(79,156,249,0.12); }
+.filter-btn.selected.t1 { border-color: var(--t1); background: rgba(59,130,246,0.15); }
+.filter-btn.selected.t2 { border-color: var(--t2); background: rgba(16,185,129,0.15); }
+.filter-btn.selected.t3 { border-color: var(--t3); background: rgba(245,158,11,0.15); }
+.timer-display { font-size: 2.2rem; font-weight: 800; text-align: center; color: var(--accent); margin: 0.5rem 0; transition: color 0.3s; font-family: monospace; }
+.timer-display.urgent { color: var(--danger); animation: pulse 1s infinite; }
+.score-display { text-align: center; padding: 2.5rem 1.5rem; background: var(--card); border-radius: var(--radius); border: 1px solid var(--border); }
+.score-big { font-size: 3.5rem; font-weight: 800; color: var(--accent); }
+.score-grade { font-size: 1.4rem; font-weight: 700; margin: 0.5rem 0; }
+@media (max-width: 600px) {
+  .filter-grid { grid-template-columns: 1fr; }
+  .score-big { font-size: 2.8rem; }
+}
 </style>
 </head>
 <body>
@@ -44,62 +48,66 @@
 
   <!-- SETUP SCREEN -->
   <div id="exam-setup">
-    <div class="exam-setup">
-      <h1>🎓 Exam Mode</h1>
-      <p class="text-muted">Simulates real exam conditions. No reveal button. Timed. Choose questions from one or more tasks.</p>
+    <div class="exam-setup card">
+      <h1>🎓 Exam Mode Simulator</h1>
+      <p class="text-muted" style="margin-top:0.5rem">Simulates real exam conditions. Timed test covering code-completion and theory questions across all lab tasks.</p>
 
-      <h2>Select Question Banks</h2>
+      <h2>Select Tasks to Include</h2>
       <div class="filter-grid">
         <button class="filter-btn t1 selected" data-task="t1" onclick="toggleTask(this)">
-          <div style="font-size:1.5rem">📐</div>
-          Task 1 — PID<br>
-          <span class="small">(32 questions)</span>
+          <div style="font-size:1.6rem;margin-bottom:0.3rem">📐</div>
+          <strong>Task 1 — PID</strong>
+          <span class="small text-muted">(32 Qs)</span>
         </button>
         <button class="filter-btn t2 selected" data-task="t2" onclick="toggleTask(this)">
-          <div style="font-size:1.5rem">📊</div>
-          Task 2 — Scheduling<br>
-          <span class="small">(32 questions)</span>
+          <div style="font-size:1.6rem;margin-bottom:0.3rem">📊</div>
+          <strong>Task 2 — Scheduling</strong>
+          <span class="small text-muted">(32 Qs)</span>
         </button>
         <button class="filter-btn t3 selected" data-task="t3" onclick="toggleTask(this)">
-          <div style="font-size:1.5rem">📡</div>
-          Task 3 — Fan<br>
-          <span class="small">(32 questions)</span>
+          <div style="font-size:1.6rem;margin-bottom:0.3rem">📡</div>
+          <strong>Task 3 — Fan</strong>
+          <span class="small text-muted">(32 Qs)</span>
         </button>
       </div>
 
-      <div style="margin: 1rem 0">
-        <label style="display:block;margin-bottom:0.5rem;font-weight:600">Number of questions:</label>
-        <input type="range" id="q-count" min="5" max="30" value="15" style="width:100%">
-        <span id="q-count-display">15</span> questions
+      <div style="margin: 1.5rem 0; text-align:left">
+        <div style="display:flex;justify-content:space-between;margin-bottom:0.5rem">
+          <label style="font-weight:600">Number of Questions:</label>
+          <span id="q-count-display" style="font-weight:700;color:var(--accent)">15</span>
+        </div>
+        <input type="range" id="q-count" min="5" max="30" value="15" style="width:100%;accent-color:var(--accent)">
       </div>
 
-      <div style="margin: 1rem 0">
-        <label style="display:block;margin-bottom:0.5rem;font-weight:600">Time limit:</label>
-        <select id="time-limit" style="background:var(--bg3);color:var(--text);border:1px solid var(--border);padding:0.5rem;border-radius:6px;width:100%">
-          <option value="0">No time limit</option>
-          <option value="10" selected>10 minutes</option>
-          <option value="20">20 minutes</option>
+      <div style="margin: 1.5rem 0; text-align:left">
+        <label style="display:block;margin-bottom:0.5rem;font-weight:600">Time Limit:</label>
+        <select id="time-limit" style="background:var(--bg3);color:var(--text);border:1.5px solid var(--border);padding:0.75rem;border-radius:8px;width:100%;font-size:1rem">
+          <option value="0">No time limit (relaxed mode)</option>
+          <option value="10" selected>10 minutes (fast pace)</option>
+          <option value="20">20 minutes (standard exam pace)</option>
           <option value="30">30 minutes</option>
           <option value="45">45 minutes</option>
         </select>
       </div>
 
-      <button class="btn btn-primary" style="width:100%;margin-top:1rem;font-size:1.1rem" onclick="startExam()">▶ Start Exam</button>
+      <button class="btn btn-primary" style="width:100%;margin-top:1rem;font-size:1.1rem;padding:0.85rem" onclick="startExam()">▶ Begin Exam</button>
     </div>
   </div>
 
   <!-- EXAM SCREEN -->
   <div id="exam-running" class="hidden">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;flex-wrap:wrap;gap:1rem">
-      <h2>Exam Mode</h2>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1.5rem;flex-wrap:wrap;gap:1rem;background:var(--card);padding:1rem 1.5rem;border-radius:var(--radius);border:1px solid var(--border)">
+      <div>
+        <h2 style="font-size:1.2rem;margin:0">Exam in Progress</h2>
+        <span id="exam-progress" class="text-muted" style="font-size:0.9rem">0 / 0 Answered</span>
+      </div>
       <div id="timer" class="timer-display">00:00</div>
       <div>
-        <span id="exam-progress" class="text-muted">0 / 0</span>
-        <button class="btn btn-danger btn-sm" style="margin-left:1rem" onclick="submitExam()">Submit Exam</button>
+        <button class="btn btn-danger btn-sm" onclick="submitExam()">Finish &amp; Grade</button>
       </div>
     </div>
     <div id="exam-quiz"></div>
-    <button class="btn btn-primary" style="width:100%;margin-top:2rem" onclick="submitExam()">✅ Submit &amp; See Results</button>
+    <button class="btn btn-primary" style="width:100%;margin-top:2rem;padding:1rem;font-size:1.1rem" onclick="submitExam()">✅ Submit All &amp; See Results</button>
   </div>
 
   <!-- RESULTS SCREEN -->
@@ -109,20 +117,20 @@
       <div class="score-grade" id="final-grade">--</div>
       <p class="text-muted" id="final-msg">--</p>
       <div style="margin-top:2rem;display:flex;gap:1rem;justify-content:center;flex-wrap:wrap">
-        <button class="btn btn-primary" onclick="retryExam()">🔁 Try Again</button>
-        <button class="btn btn-outline" onclick="reviewExam()">📋 Review Answers</button>
+        <button class="btn btn-primary" onclick="retryExam()">🔁 Take Another Exam</button>
+        <button class="btn btn-outline" onclick="reviewExam()">📋 Review Missed Questions</button>
         <a href="index.html" class="btn btn-secondary">🏠 Home</a>
       </div>
     </div>
     <div id="review-section" class="hidden mt2">
-      <h3>Review Wrong Answers</h3>
+      <h3 style="margin-bottom:1rem">Detailed Question Review</h3>
       <div id="review-cards"></div>
     </div>
   </div>
 
 </div>
 
-<footer><p>ES Lab Exam Prep · University of Siegen</p></footer>
+<footer><p>ES Lab Exam Prep · University of Siegen · Built from your submitted code</p></footer>
 
 <script src="assets/app.js"></script>
 <script src="assets/questions_t1.js"></script>
@@ -210,7 +218,7 @@ function shuffle(arr) {
 function renderExamQuestions() {
   const container = document.getElementById('exam-quiz');
   container.innerHTML = '';
-  document.getElementById('exam-progress').textContent = `0 / ${examQuestions.length}`;
+  document.getElementById('exam-progress').textContent = `0 / ${examQuestions.length} Answered`;
 
   examQuestions.forEach((q, idx) => {
     const card = document.createElement('div');
@@ -220,12 +228,12 @@ function renderExamQuestions() {
     const diffClass = {easy:'diff-easy',medium:'diff-medium',hard:'diff-hard'}[q.difficulty]||'diff-medium';
     let html = `
       <div class="q-header">
-        <span class="q-number">Q${idx+1} / ${examQuestions.length}</span>
+        <span class="q-number">Q${idx+1} of ${examQuestions.length}</span>
         <span class="q-difficulty ${diffClass}">${q.difficulty||'medium'}</span>
       </div>
       <div class="q-text">${q.question}</div>
     `;
-    if (q.code) html += `<div class="q-code"><pre class="code-block"><code>${escapeHtml(q.code)}</code></pre></div>`;
+    if (q.code) html += `<div class="q-code"><pre class="code-block"><code>${highlightSyntax(q.code)}</code></pre></div>`;
 
     if (q.type === 'mcq' && q.options) {
       html += `<div class="q-options" id="exam_opts_${idx}">`;
@@ -234,14 +242,18 @@ function renderExamQuestions() {
       });
       html += '</div>';
     } else {
-      html += `<textarea class="q-input" id="exam_input_${idx}" placeholder="Your answer..."></textarea>
-               <button class="btn btn-sm btn-outline" onclick="examMarkCorrect(${idx})">✓ Mark Correct</button>
-               <button class="btn btn-sm btn-outline" style="color:var(--danger)" onclick="examMarkWrong(${idx})">✗ Mark Wrong</button>`;
+      html += `<textarea class="q-input" id="exam_input_${idx}" placeholder="Write your answer or code snippet here..."></textarea>
+               <div style="display:flex;gap:0.5rem;flex-wrap:wrap">
+                 <button class="btn btn-sm btn-success" onclick="examMarkCorrect(${idx})">✓ I Got It Right</button>
+                 <button class="btn btn-sm btn-danger" onclick="examMarkWrong(${idx})">✗ I Got It Wrong</button>
+               </div>`;
     }
 
     html += `<div class="q-answer hidden" id="exam_ans_${idx}">
-      <h4>Answer</h4><div>${q.answer}</div>
-      ${q.explanation ? `<div class="mt1 small text-muted">${q.explanation}</div>` : ''}
+      <h4>✓ Solution</h4>
+      ${formatAnswerBlock(q)}
+      ${q.explanation ? `<div class="mt1 explanation-box" style="color:var(--text-muted);font-size:0.9rem"><strong style="color:var(--accent)">Explanation:</strong> ${q.explanation}</div>` : ''}
+      ${q.concept ? `<div class="mt1 small text-muted"><strong>Concept:</strong> <span style="color:#fbbf24">${q.concept}</span></div>` : ''}
     </div>`;
 
     card.innerHTML = html;
@@ -266,7 +278,7 @@ function examSelectOption(qIdx, optIdx) {
   document.getElementById(`exam_ans_${qIdx}`).classList.remove('hidden');
 
   examAnswered = Object.keys(examRevealedMap).length;
-  document.getElementById('exam-progress').textContent = `${examAnswered} / ${examQuestions.length}`;
+  document.getElementById('exam-progress').textContent = `${examAnswered} / ${examQuestions.length} Answered`;
 }
 
 function examMarkCorrect(qIdx) {
@@ -276,7 +288,7 @@ function examMarkCorrect(qIdx) {
   document.getElementById(`exam_q_${qIdx}`).classList.add('correct');
   document.getElementById(`exam_ans_${qIdx}`).classList.remove('hidden');
   examAnswered = Object.keys(examRevealedMap).length;
-  document.getElementById('exam-progress').textContent = `${examAnswered} / ${examQuestions.length}`;
+  document.getElementById('exam-progress').textContent = `${examAnswered} / ${examQuestions.length} Answered`;
 }
 
 function examMarkWrong(qIdx) {
@@ -286,7 +298,7 @@ function examMarkWrong(qIdx) {
   document.getElementById(`exam_q_${qIdx}`).classList.add('wrong');
   document.getElementById(`exam_ans_${qIdx}`).classList.remove('hidden');
   examAnswered = Object.keys(examRevealedMap).length;
-  document.getElementById('exam-progress').textContent = `${examAnswered} / ${examQuestions.length}`;
+  document.getElementById('exam-progress').textContent = `${examAnswered} / ${examQuestions.length} Answered`;
 }
 
 function submitExam() {
@@ -303,14 +315,14 @@ function submitExam() {
 
   const total = examQuestions.length;
   const score = Object.values(examScoreMap).reduce((a,b)=>a+b,0);
-  const pct = Math.round(score/total*100);
+  const pct = Math.round((score/total)*100);
 
-  let grade = pct >= 90 ? 'Excellent! 🌟' : pct >= 75 ? 'Good! 👍' : pct >= 60 ? 'Passing ✓' : 'Need More Study ❌';
-  let msg = pct >= 75 ? 'You\'re well-prepared for the exam!' : 'Review the wrong answers and try again.';
+  let grade = pct >= 90 ? 'Outstanding! 🌟 Grade: 1.0' : pct >= 80 ? 'Very Good! 👍 Grade: 1.7' : pct >= 65 ? 'Good ✓ Grade: 2.3' : pct >= 50 ? 'Passing Grade: 3.3' : 'Needs Review ❌ Grade: 5.0';
+  let msg = pct >= 75 ? 'You demonstrate strong understanding of the code and algorithms!' : 'Carefully review the answers and code implementations below before taking the real exam.';
 
   document.getElementById('exam-running').classList.add('hidden');
   document.getElementById('exam-results').classList.remove('hidden');
-  document.getElementById('final-score').textContent = `${score}/${total} (${pct}%)`;
+  document.getElementById('final-score').textContent = `${score} / ${total} (${pct}%)`;
   document.getElementById('final-grade').textContent = grade;
   document.getElementById('final-msg').textContent = msg;
 
@@ -327,18 +339,32 @@ function reviewExam() {
   document.getElementById('review-section').classList.remove('hidden');
   const container = document.getElementById('review-cards');
   container.innerHTML = '';
+  let count = 0;
   examQuestions.forEach((q, idx) => {
     if (examScoreMap[idx] === 0) {
+      count++;
       const div = document.createElement('div');
       div.className = 'question-card wrong';
-      div.innerHTML = `<div class="q-number">Q${idx+1}</div><div class="q-text">${q.question}</div>
-        <div class="q-answer visible"><h4>Answer</h4><div>${q.answer}</div>
-        ${q.explanation ? `<div class="mt1 small text-muted">${q.explanation}</div>` : ''}
-        </div>`;
+      div.innerHTML = `
+        <div class="q-header">
+          <span class="q-number">Q${idx+1} Review</span>
+          <span class="q-difficulty diff-hard">Review</span>
+        </div>
+        <div class="q-text">${q.question}</div>
+        ${q.code ? `<div class="q-code"><pre class="code-block"><code>${highlightSyntax(q.code)}</code></pre></div>` : ''}
+        <div class="q-answer visible" style="display:block">
+          <h4>✓ Solution</h4>
+          ${formatAnswerBlock(q)}
+          ${q.explanation ? `<div class="mt1 explanation-box" style="color:var(--text-muted);font-size:0.9rem"><strong style="color:var(--accent)">Explanation:</strong> ${q.explanation}</div>` : ''}
+          ${q.concept ? `<div class="mt1 small text-muted"><strong>Concept:</strong> <span style="color:#fbbf24">${q.concept}</span></div>` : ''}
+        </div>
+      `;
       container.appendChild(div);
     }
   });
-  if (!container.children.length) container.innerHTML = '<p class="text-muted">No wrong answers! Perfect score! 🎉</p>';
+  if (count === 0) {
+    container.innerHTML = '<div class="card" style="text-align:center;padding:2rem"><h3 style="color:var(--success)">🎉 Incredible! Perfect Score!</h3><p class="text-muted">You answered every single question correctly.</p></div>';
+  }
 }
 </script>
 </body>
