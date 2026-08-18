@@ -47,20 +47,36 @@
     <!-- OVERVIEW -->
     <div class="tab-pane active" id="t2-overview">
       <!-- Minimal & Ultra-Understandable Overview -->
-      <div class="summary-hero-card">
-        <div class="summary-col">
-          <div class="summary-badge-title">🎯 WHAT THE TASK WAS (THE GOAL)</div>
-          <p class="summary-text">
+      <div class="card-grid mb2">
+        <div class="card" style="border-left: 4px solid var(--accent); margin-bottom: 0;">
+          <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.75rem;">
+            <span style="background: rgba(56, 189, 248, 0.15); color: var(--accent); padding: 0.25rem 0.65rem; border-radius: 6px; font-weight: 700; font-size: 0.82rem; letter-spacing: 0.5px;">🎯 THE GOAL</span>
+            <span style="font-size: 0.85rem; color: var(--text-muted); font-weight: 600;">What the task was</span>
+          </div>
+          <p style="color: #f1f5f9; font-size: 0.96rem; line-height: 1.65; margin: 0;">
             Construct <strong>optimal real-time execution schedules</strong> for dependent task graphs (DAGs) on single-core and multi-core systems, guaranteeing that tasks finish before their hard deadlines (<i>t</i><sub>end</sub> &le; deadline) without violating precedence constraints.
           </p>
         </div>
-        <div class="summary-col">
-          <div class="summary-badge-title" style="color:var(--t2)">🛠️ WHAT YOU WERE SUPPOSED TO IMPLEMENT</div>
-          <ul class="summary-checklist">
-            <li><span class="summary-icon-check">✓</span> <div><strong>LDF / Lawler's (<code>algorithms.py</code>)</strong>: Build schedule backward from tasks with <code>out_degree == 0</code> and max deadline, then <code>seq.reverse()</code>.</div></li>
-            <li><span class="summary-icon-check">✓</span> <div><strong>EDF (<code>algorithms.py</code>)</strong>: Dynamic ready queue (<code>in_degree == 0</code>) sorted by earliest deadline, unlocking successors upon completion.</div></li>
-            <li><span class="summary-icon-check">✓</span> <div><strong>Least Laxity &amp; Multi-Node (<code>algorithms.py</code>)</strong>: Priority by smallest slack (deadline &minus; WCET) and assign to earliest available core.</div></li>
-          </ul>
+
+        <div class="card" style="border-left: 4px solid var(--t2); margin-bottom: 0;">
+          <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.75rem;">
+            <span style="background: rgba(52, 211, 153, 0.15); color: var(--t2); padding: 0.25rem 0.65rem; border-radius: 6px; font-weight: 700; font-size: 0.82rem; letter-spacing: 0.5px;">🛠️ YOUR IMPLEMENTATION</span>
+            <span style="font-size: 0.85rem; color: var(--text-muted); font-weight: 600;">What you had to code</span>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 0.65rem;">
+            <div style="display: flex; align-items: flex-start; gap: 0.5rem; font-size: 0.92rem; color: #cbd5e1;">
+              <span style="color: var(--t2); font-weight: bold; font-size: 1rem; line-height: 1.3;">✓</span>
+              <div><strong>LDF / Lawler's (<code>algorithms.py</code>)</strong>: Build schedule backward from tasks with <code>out_degree == 0</code> and max deadline, then <code>seq.reverse()</code>.</div>
+            </div>
+            <div style="display: flex; align-items: flex-start; gap: 0.5rem; font-size: 0.92rem; color: #cbd5e1;">
+              <span style="color: var(--t2); font-weight: bold; font-size: 1rem; line-height: 1.3;">✓</span>
+              <div><strong>EDF (<code>algorithms.py</code>)</strong>: Dynamic ready queue (<code>in_degree == 0</code>) sorted by earliest deadline, unlocking successors upon completion.</div>
+            </div>
+            <div style="display: flex; align-items: flex-start; gap: 0.5rem; font-size: 0.92rem; color: #cbd5e1;">
+              <span style="color: var(--t2); font-weight: bold; font-size: 1rem; line-height: 1.3;">✓</span>
+              <div><strong>Least Laxity &amp; Multi-Node (<code>algorithms.py</code>)</strong>: Priority by smallest slack (deadline &minus; WCET) and assign to earliest available core.</div>
+            </div>
+          </div>
         </div>
       </div>
 
